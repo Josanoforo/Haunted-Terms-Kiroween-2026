@@ -1,0 +1,17 @@
+**
+!package*.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!src/
+!src/**
+!backend/
+!backend/**
+!service/
+!service/**
+!landing/
+!landing/**
+!public/
+!public/**
+**/.env
+**/.env.*

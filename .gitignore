@@ -1,0 +1,14 @@
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+node_modules/
+dist/
+coverage/
+data/
+backend/raw/
+backend/review-data/
+spend-ledger*.json

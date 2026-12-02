@@ -1,0 +1,2852 @@
+/**
+ * Haunted Terms — product styles S1
+ *
+ * Design tokens sourced from brand/v1.2/ui/tokens.css (FINAL, frozen 2026-11-03).
+ * UI extension variables (section 2 of tokens.css) are PROPOSAL — used where
+ * needed but marked; Jonás can replace/drop them.
+ * Theme: Night shell, Paper reading surfaces. No light mode in S1.
+ * Fonts: self-hosted (Outcome 1.1) — see ./fonts.css and public/fonts/. No
+ * external request; system fallbacks cover offline. Google Fonts @import removed.
+ * Motion: one slow ease on loading house; static under prefers-reduced-motion.
+ */
+
+/* ── Self-hosted brand fonts (Outcome 1.1; no external request) ─────────── */
+@import './fonts.css';
+
+/* ── Brand tokens (verbatim from brand/v1.2/ui/tokens.css FINAL) ────────── */
+:root {
+  /* 1. Brand palette */
+  --night:        #0A0910;
+  --ink:          #15121C;
+  --bone:         #EFE9DF;
+  --paper:        #F7F3EC;
+  --window:       #E7C35A;      /* art only — not a UI state colour */
+  --ghost-light:  #B9A7E6;
+  --ghost-deep:   #7C6BB0;      /* decoration only; fails 4.5:1 for text */
+
+  /* 2. UI extension — PROPOSAL */
+  --surface-2:      #1B1824;
+  --surface-3:      #2C2738;
+  --paper-dim:      #E6DFD2;
+  --paper-chip:     #DDD5C6;
+  /* Faint Paper tint behind literal marks (3.6 / defect 21: define the token,
+     don't rely on an inline fallback). Low-alpha gilt so the underline, not the
+     colour, carries meaning. PROPOSAL. */
+  --paper-tint:     rgba(176, 138, 58, 0.14);
+  --lavender:       #ECE7F4;
+  --line-soft:      #2E293A;
+  --line-soft-paper:#D3CABB;
+  --border-ui:      #7A748C;
+  --border-ui-paper:#6A6278;
+  --muted-night:    #AFAAA5;
+  --muted-paper:    #4F4760;
+  --accent-paper:   #4B3D86;
+  --unc-paper:      #44366F;
+  --scrim:          rgba(10, 9, 16, 0.84);
+
+  /* 3. Semantic — dark (default) */
+  --bg:             var(--night);
+  --surface:        var(--ink);
+  --surface-raised: var(--surface-2);
+  --well:           var(--night);
+  --text:           var(--bone);
+  --text-muted:     var(--muted-night);
+  --text-strong:    var(--paper);
+  --link:           var(--ghost-light);
+  --focus:          var(--ghost-light);
+  --focus-gap:      var(--night);
+  --border:         var(--line-soft);
+  --control-border: var(--border-ui);
+  --on-primary:     var(--ink);
+  --primary:        var(--bone);
+
+  /* severity — text label always present; art only after D4 approval */
+  --sev-low-fg:    var(--bone);       --sev-low-bg:    var(--ink);        --sev-low-border:    var(--muted-night);
+  --sev-med-fg:    var(--bone);       --sev-med-bg:    var(--surface-3);  --sev-med-border:    var(--bone);
+  --sev-high-fg:   var(--ink);        --sev-high-bg:   var(--bone);       --sev-high-border:   var(--bone);
+  --unc-fg:        var(--ghost-light);--unc-bg:        var(--ink);        --unc-border:        var(--ghost-light);
+
+  /* 4. Typography */
+  --font-wordmark: 'Cormorant SC', 'Cormorant Garamond', Georgia, serif;
+  --font-display:  'Cormorant Garamond', Georgia, serif;
+  --font-body:     'IBM Plex Sans', 'Segoe UI', Arial, sans-serif;
+  --font-mono:     'IBM Plex Mono', Consolas, 'Courier New', monospace;
+  --fs-display-xl: 40px;  --lh-display-xl: 1.05;
+  --fs-display-l:  32px;  --lh-display-l:  1.1;
+  --fs-display-m:  28px;  --lh-display-m:  1.15;
+  --fs-body-l:     18px;  --lh-body-l:     1.6;
+  --fs-body:       16px;  --lh-body:       1.6;
+  --fs-small:      14px;  --lh-small:      1.5;
+  --fs-literal:    17px;  --lh-literal:    1.65;
+  --fs-label:      12px;  --lh-label:      1.35; --ls-label: 0.16em;
+  --fw-regular:    400;   --fw-strong:     600;
+  --measure:       62ch;
+
+  /* 5. Spacing, radii, layout */
+  --s-1: 4px;   --s-2: 8px;   --s-3: 12px;  --s-4: 16px; --s-5: 24px;
+  --s-6: 32px;  --s-7: 48px;  --s-8: 64px;  --s-9: 96px;
+  --r-1: 4px;   --r-2: 8px;   --r-3: 14px;  --r-pill: 999px;
+  --target:    44px;
+  --gutter:    16px;
+  --page-max:  1200px;
+  --read-max:  640px;
+  --panel-max: 480px;
+  --cell:      114px;
+
+  /* 6. Elevation */
+  --elev-0: none;
+  --elev-1: 0 0 0 1px var(--line-soft);
+  --elev-2: 0 1px 0 rgba(255,255,255,.04) inset, 0 0 0 1px var(--line-soft), 0 8px 24px rgba(0,0,0,.45);
+  --elev-paper: 0 1px 0 rgba(0,0,0,.18), 0 6px 18px rgba(0,0,0,.38);
+  --elev-modal: 0 0 0 1px var(--line-soft), 0 24px 64px rgba(0,0,0,.65);
+
+  /* 7. Motion */
+  --dur-instant: 80ms;
+  --dur-fast:    150ms;
+  --dur-base:    240ms;
+  --dur-slow:    480ms;
+  --dur-window:  2400ms;
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --ease-window:   cubic-bezier(.45, .05, .25, 1);
+}
+
+/* Paper surface context: remap semantics (from tokens.css) */
+.on-paper {
+  --surface:        var(--paper);
+  --text:           var(--ink);
+  --text-muted:     var(--muted-paper);
+  --link:           var(--accent-paper);
+  --focus:          var(--accent-paper);
+  --focus-gap:      var(--paper);
+  --border:         var(--line-soft-paper);
+  --control-border: var(--border-ui-paper);
+  --sev-low-fg:   var(--ink);  --sev-low-bg:   var(--paper);      --sev-low-border:   var(--muted-paper);
+  --sev-med-fg:   var(--ink);  --sev-med-bg:   var(--paper-chip); --sev-med-border:   var(--ink);
+  --sev-high-fg:  var(--bone); --sev-high-bg:  var(--ink);        --sev-high-border:  var(--ink);
+  --unc-fg:       var(--unc-paper); --unc-bg:   var(--lavender);   --unc-border:       var(--unc-paper);
+  color: var(--text);
+}
+
+/* Reduced motion: all transitions end instantly; loading house shown lit and still */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-instant: 0ms; --dur-fast: 0ms;
+    --dur-base: 0ms;    --dur-slow: 0ms; --dur-window: 0ms;
+  }
+}
+
+/* ── Reset ─────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Paper surface helper ──────────────────────────────────────────────── */
+/* Use .on-paper (brand token class) + .paper-card for the raised card look */
+.paper-card {
+  background-color: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--elev-paper);
+  border: 1px solid var(--line-soft-paper);
+  border-radius: var(--r-2);
+}
+
+/* ── Focus ring (all interactive elements) ────────────────────────────── */
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ── Buttons ───────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: var(--target);
+  padding: 0 var(--s-5);
+  border-radius: var(--r-pill);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-standard),
+              color var(--dur-fast) var(--ease-standard),
+              border-color var(--dur-fast) var(--ease-standard);
+  white-space: nowrap;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Primary: Bone button, Ink text (brand: --primary = Bone) */
+.btn--primary {
+  background-color: var(--bone);
+  color: var(--ink);
+  border-color: var(--bone);
+}
+.btn--primary:hover:not(:disabled) {
+  background-color: var(--paper);
+  border-color: var(--paper);
+}
+
+/* Secondary: ghost with Bone border */
+.btn--secondary {
+  background-color: transparent;
+  color: var(--bone);
+  border-color: var(--control-border);
+}
+.btn--secondary:hover:not(:disabled) {
+  border-color: var(--bone);
+  color: var(--bone);
+}
+
+/* Ghost: minimal */
+.btn--ghost {
+  background-color: transparent;
+  color: var(--text-muted);
+  border-color: transparent;
+  padding-inline: var(--s-4);
+}
+.btn--ghost:hover:not(:disabled) {
+  color: var(--text);
+  background-color: var(--surface-raised);
+}
+
+/* Small variant */
+.btn--sm {
+  min-height: calc(var(--target) * 0.75);
+  padding: 0 var(--s-4);
+  font-size: var(--fs-small);
+}
+
+/* Danger: destructive wording only (no severity meaning). The button sets its own background so the
+   browser's native grey never sits under the text; Bone on Ink is the FINAL text pair, and the red hue
+   stays on the border only. */
+.btn--danger {
+  background-color: var(--ink);
+  color: var(--bone);
+  border-color: #C06060;
+}
+.btn--danger:hover:not(:disabled) {
+  color: var(--bone);
+  background-color: #6A2020;
+}
+
+/* On-paper button overrides */
+.on-paper .btn--primary {
+  background-color: var(--ink);
+  color: var(--bone);
+  border-color: var(--ink);
+}
+.on-paper .btn--primary:hover:not(:disabled) {
+  background-color: #2A2436;
+}
+.on-paper .btn--secondary {
+  color: var(--accent-paper);
+  border-color: var(--border-ui-paper);
+}
+/* Paper hover (S10d): the generic .btn--secondary:hover:not(:disabled) rule is more specific than the
+   resting Paper rule and would set Bone text on Paper (contrast ~1.09). Restate the Paper foreground
+   at higher specificity; the Ink border marks hover and the tint stays within Paper tokens. */
+.on-paper .btn--secondary:hover:not(:disabled) {
+  color: var(--accent-paper);
+  background-color: var(--paper-dim);
+  border-color: var(--ink);
+}
+.on-paper .btn--ghost {
+  color: var(--muted-paper);
+}
+.on-paper .btn--ghost:hover:not(:disabled) {
+  color: var(--ink);
+  background-color: var(--paper-dim);
+}
+/* Destructive controls on Paper: Ink on Paper, border carries the red hue. Defined after the ghost
+   rules so a ghost+danger button keeps readable text. */
+.on-paper .btn--danger {
+  background-color: var(--paper);
+  color: var(--ink);
+  border-color: #8A2F2F;
+}
+.on-paper .btn--danger:hover:not(:disabled) {
+  color: var(--bone);
+  background-color: #6A2020;
+  border-color: #6A2020;
+}
+
+/* ── Forms ─────────────────────────────────────────────────────────────── */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-bottom: var(--s-4);
+}
+
+.form-label {
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
+  color: var(--ink);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+}
+
+.form-optional {
+  font-weight: var(--fw-regular);
+  opacity: 0.65;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.form-input,
+.form-textarea {
+  width: 100%;
+  background-color: #FEFCF8;
+  color: var(--ink);
+  border: 1.5px solid var(--border-ui-paper);
+  border-radius: var(--r-1);
+  padding: var(--s-3) var(--s-4);
+  font-family: var(--font-display);
+  font-size: var(--fs-literal);
+  line-height: var(--lh-literal);
+  resize: vertical;
+  transition: border-color var(--dur-fast) var(--ease-standard),
+              box-shadow var(--dur-fast) var(--ease-standard);
+}
+
+.form-input:focus,
+.form-textarea:focus {
+  border-color: var(--accent-paper);
+}
+/* A8: the field focus ring must meet 3:1 — use the global 3px focus outline
+   (keyboard focus), not only a faint 2px shadow. */
+.form-input:focus-visible,
+.form-textarea:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-color: var(--accent-paper);
+  box-shadow: none;
+}
+
+.form-textarea.drag-over {
+  border-color: var(--accent-paper);
+  background-color: var(--lavender);
+  box-shadow: 0 0 0 3px rgba(75, 61, 134, 0.25);
+}
+
+.form-hint {
+  font-size: var(--fs-small);
+  color: var(--muted-paper);
+}
+
+/* ── Alert / notice ────────────────────────────────────────────────────── */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-1);
+  font-size: var(--fs-small);
+  margin-bottom: var(--s-4);
+  border: 1.5px solid;
+}
+
+.alert--error {
+  background-color: #1A0808;
+  color: #E08080;
+  border-color: #6A2020;
+}
+
+.alert--info {
+  background-color: var(--ink);
+  color: var(--ghost-light);
+  border-color: var(--ghost-deep);
+}
+
+.alert__icon { flex-shrink: 0; line-height: 1.5; }
+
+/* ── Entry Screen ──────────────────────────────────────────────────────── */
+.entry-screen {
+  max-width: var(--page-max);
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--s-6) var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+  align-items: center;
+}
+
+/* Hero image box (IMAGE-DECISIONS D1: max ~40% of 390×844 viewport) */
+.entry-hero {
+  width: 100%;
+  max-width: 480px;
+  position: relative;
+}
+
+.entry-hero__img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: var(--r-2);
+}
+
+.entry-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.app-wordmark {
+  font-family: var(--font-wordmark);
+  font-size: var(--fs-display-xl);
+  font-weight: 600;
+  color: var(--bone);
+  letter-spacing: 0.04em;
+  line-height: var(--lh-display-xl);
+  /* wordmark is live text, never baked in (HANDOFF rule) */
+}
+
+.app-tagline {
+  font-family: var(--font-display);
+  font-size: var(--fs-body-l);
+  font-style: italic;
+  font-weight: 500;
+  color: var(--text-muted);
+  max-width: 40ch;
+}
+
+/* Entry form card */
+.entry-card {
+  width: 100%;
+  max-width: 720px;
+  padding: var(--s-6);
+}
+
+.entry-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+  margin-top: var(--s-2);
+}
+
+.entry-actions__sep {
+  color: var(--text-muted);
+  font-size: var(--fs-small);
+}
+
+.entry-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+  text-align: center;
+}
+
+.entry-note {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+/* URL notice box (Night well) */
+.url-notice {
+  width: 100%;
+  max-width: 720px;
+  padding: var(--s-4);
+  background-color: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-2);
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  line-height: var(--lh-body);
+}
+
+/* ── Synthetic-demonstration banner (W path marker) — Wave D ───────────────
+ * The reader's prominent "this is a fixed synthetic demonstration" marker. It
+ * sits on the Night shell (not a Paper surface), so it uses the dark-ground
+ * ghost tokens, mirroring the informational treatment of .pending-notice. A
+ * pill badge carries the short marker; the body explains it. FINAL tokens only,
+ * no new colours/type. Mobile-safe (wraps, min-width:0). Reduced motion: it has
+ * no animation, so nothing to disable. */
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin: var(--s-4) var(--gutter) 0;
+  padding: var(--s-3) var(--s-4);
+  background-color: var(--surface-2);
+  border: 1px solid var(--ghost-deep);
+  border-left: 3px solid var(--ghost-light);
+  border-radius: var(--r-2);
+  min-width: 0;
+}
+
+.demo-banner__badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--ink);
+  color: var(--ghost-light);
+  border: 1px solid var(--ghost-light);
+  border-radius: var(--r-pill);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-strong);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+  padding: 2px 10px;
+}
+
+.demo-banner__body {
+  flex: 1 1 16ch;
+  min-width: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+/* ── Evidence block heading + per-clause error — Wave D ────────────────────
+ * .evidence lives inside the Paper clause card. Its heading reuses the small
+ * uppercase label treatment (like .branch-findings__heading) so the evidence
+ * section reads as a subordinate, labelled block under the literal clause. The
+ * per-clause parse-error note uses the muted-paper voice (honest, not alarming;
+ * a single damaged clause is informational, the document still renders). FINAL
+ * tokens only. */
+.evidence__heading {
+  margin: var(--s-3) 0 var(--s-2) 0;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--muted-paper);
+}
+
+.evidence-error {
+  margin: var(--s-2) 0 0 0;
+  font-size: var(--fs-small);
+  color: var(--unc-paper);
+  overflow-wrap: anywhere;
+  max-width: var(--measure);
+}
+
+/* ── Reading Screen ────────────────────────────────────────────────────── */
+.reading-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.reading-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-2) var(--gutter);
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  min-height: var(--target);
+}
+
+/* D6: on phones the reading topbar holds the whole analyze block (intended-use
+   textarea, disclosures, estimate, time note, buttons), which — if sticky —
+   could cover most of the viewport while scrolling. At phone widths the bar is
+   NOT sticky, so the sticky area is effectively zero (well under ~1/5 of the
+   viewport) at 390×844 and 320×640. On larger screens it stays sticky. */
+@media (max-width: 480px) {
+  .reading-topbar {
+    position: static;
+    top: auto;
+  }
+}
+
+.reading-doc-meta {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.doc-label {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-strong);
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.doc-date {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+.reading-save-area {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* ── Reading analyze block (LLM-READER-01 explicit analysis) ───────────────
+ * The disclosure sentence + analyze button. It sits in the reading-save-area
+ * flex row; on narrow phones that row wraps and this block takes the full row.
+ * Give it a bounded, stacking layout so the long disclosure sentence and the
+ * (sometimes long EN) button label never force a horizontal scroll at 320–390.
+ * FINAL tokens only. */
+.reading-analyze {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  min-width: 0;
+  flex: 1 1 100%;
+  max-width: 100%;
+}
+
+.reading-analyze__disclosure {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-muted);
+  min-width: 0;
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+}
+
+/* The analyze button may carry a long bilingual label ("Analizar con el modelo
+ * (envía el texto)" / "Analyze with the model (sends the text)"): allow it to
+ * wrap instead of forcing overflow on a narrow phone. */
+.reading-analyze .btn {
+  white-space: normal;
+  max-width: 100%;
+  height: auto;
+  min-height: var(--target);
+  padding-block: var(--s-2);
+}
+
+/* COMPREHENSION-WAVE: optional intended-use context block above the analyze
+ * button. FINAL tokens only; wraps freely at 320–390 and never obscures text. */
+.reading-analyze__intended-use {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  min-width: 0;
+  max-width: var(--measure);
+  width: 100%;
+}
+
+.reading-analyze__iu-label {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.reading-analyze__iu-optional {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.reading-analyze__iu-help,
+.reading-analyze__iu-disclosure {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.reading-analyze__iu-input {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+  font-size: var(--fs-small);
+  padding: var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--surface, #fff);
+  color: var(--text);
+}
+
+/* Presentation-truth outcome 6b: character count + over-length error state. */
+.reading-analyze__iu-input--error {
+  border-color: var(--danger, #b4453a);
+}
+
+.reading-analyze__iu-count {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  align-self: flex-end;
+}
+
+.reading-analyze__iu-count--error,
+.reading-analyze__iu-error {
+  color: var(--danger, #b4453a);
+}
+
+.reading-analyze__iu-error {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  overflow-wrap: anywhere;
+}
+
+/* Presentation-truth outcome 7: running-state time expectation + polite status. */
+.reading-analyze__time,
+.reading-analyze__running {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-muted);
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+}
+
+.reading-analyze__running {
+  color: var(--text);
+}
+
+
+.save-msg {
+  font-size: var(--fs-small);
+}
+.save-msg--error { color: #E08080; }
+.save-msg--ok    { color: #80C880; }
+
+/* Meta bar (Paper) */
+.reading-meta-bar {
+  margin: var(--s-4) var(--gutter);
+  padding: var(--s-4) var(--s-5);
+}
+
+.doc-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-7);
+  margin-bottom: var(--s-3);
+}
+
+.doc-details__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.doc-details__item dt {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+  color: var(--muted-paper);
+}
+
+.doc-details__item dd {
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
+  color: var(--ink);
+}
+
+.classification-pending-badge {
+  color: var(--unc-paper);
+  font-weight: var(--fw-strong);
+}
+
+.doc-hash {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted-paper);
+}
+
+.pending-notice {
+  font-size: var(--fs-small);
+  color: var(--unc-paper);
+  background-color: var(--lavender);
+  border: 1px solid var(--unc-paper);
+  border-radius: var(--r-1);
+  padding: var(--s-2) var(--s-3);
+  margin-top: var(--s-3);
+}
+
+/* Reading content */
+.reading-content {
+  flex: 1;
+  padding: var(--s-4) var(--gutter);
+  max-width: calc(var(--read-max) + var(--gutter) * 2);
+  width: 100%;
+  margin: 0 auto;
+}
+
+.paragraph-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.paragraph-item {
+  padding: var(--s-4) var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  cursor: default;
+}
+
+.paragraph-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+/* Uncertainty badge (CLS-2) — uses --unc tokens */
+.status-badge--pending {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--unc-bg);
+  color: var(--unc-fg);
+  border: 1px solid var(--unc-border);
+  border-radius: var(--r-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-strong);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+  padding: 2px 8px;
+}
+
+/* On paper, unc tokens are dark violet */
+.on-paper .status-badge--pending {
+  background-color: var(--lavender);
+  color: var(--unc-paper);
+  border-color: var(--unc-paper);
+}
+
+.paragraph-index {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--muted-paper);
+}
+
+.paragraph-text {
+  font-family: var(--font-display);
+  font-size: var(--fs-literal);
+  line-height: var(--lh-literal);
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-width: var(--measure);
+}
+
+/* ── Evidence block (LC03 reader) ─────────────────────────────────────────
+ * Correction2 defect 4: the synthetic-demo (W) evidence renders a long,
+ * unbreakable authority URL
+ * (https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPC.pdf#page=37). With no
+ * wrapping rule it forced a horizontal scroll at the 390px viewport
+ * (scrollWidth 526 > innerWidth 390) for the English fixture in the Spanish UI.
+ * Constrain the evidence surface to its container and allow every long token
+ * (URL, hash, quoted literal) to wrap, so nothing overflows the viewport. The
+ * resident panel below stays a separate block (never positioned over clause
+ * text — MAN-4), so wrapping cannot make a portrait obscure the literal. Brand
+ * tokens only; no colours or type changed. */
+.evidence {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.evidence__list {
+  margin: 0;
+  min-width: 0;
+}
+
+.evidence__list dd {
+  margin: 0 0 var(--s-2) 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* The authority id + URL are DATA (not a link). Break the long URL anywhere so
+ * it wraps within the Paper card instead of forcing a page-wide scroll. */
+.evidence__authority {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--muted-paper);
+  overflow-wrap: anywhere;
+  word-break: break-all;
+}
+
+/* Exact quoted literal — preserve its characters but let long unbroken runs
+ * wrap rather than overflow. */
+.evidence__span {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.evidence__disclaimer {
+  overflow-wrap: anywhere;
+  max-width: var(--measure);
+}
+
+/* ── Wave B: additional branch findings (LC01/LC02/LC05/LC06) ──────────────
+ * Readable, bounded styling for the import-path H/U branch findings rendered
+ * beneath the primary LC03 evidence. FINAL tokens only — no new colours, type
+ * scale or motion. Mobile-safe wrapping (min-width:0 / overflow-wrap) mirrors
+ * the .evidence block so long clauses never force a page-wide scroll. The clause
+ * text above is untouched; this section is visually subordinate (a thin ghost
+ * divider) so the literal source stays primary. Keyboard focus uses the global
+ * :focus-visible ring already applied to the focusable clause <li>. */
+.branch-findings {
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--border);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.branch-findings__heading {
+  margin: 0 0 var(--s-2) 0;
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--muted-paper);
+}
+
+.branch-findings__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+/* One finding: category + state badge on a wrap-friendly header row, then the
+ * harm and caveat lines. Independent categories, no implied priority. */
+.branch-finding {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: var(--s-2);
+  row-gap: var(--s-1);
+  min-width: 0;
+}
+
+.branch-finding__cat {
+  font-weight: var(--fw-strong);
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+/* Harm and caveat span the full width beneath the category/badge header. */
+.branch-finding__harm,
+.branch-finding__caveat {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--fs-small);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: var(--measure);
+}
+
+.branch-finding__caveat {
+  color: var(--muted-paper);
+}
+
+/* The branch state badge reuses the uncertainty badge treatment (H and U are
+ * both bounded, non-verdict states on the import path). Scoped to the branch
+ * list so the accepted primary LC03 badge appearance is unchanged. */
+.branch-finding .status-badge {
+  display: inline-flex;
+  align-items: center;
+  background-color: var(--unc-bg);
+  color: var(--unc-fg);
+  border: 1px solid var(--unc-border);
+  border-radius: var(--r-1);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-strong);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+  padding: 2px 8px;
+}
+
+.on-paper .branch-finding .status-badge {
+  background-color: var(--lavender);
+  color: var(--unc-paper);
+  border-color: var(--unc-paper);
+}
+
+.empty-notice {
+  text-align: center;
+  color: var(--text-muted);
+  font-style: italic;
+  padding: var(--s-9);
+  font-size: var(--fs-body);
+}
+
+/* ── Wave C: closing findings view (C1) — FINAL tokens, no new direction ──── */
+.findings-screen { max-width: var(--measure); margin: 0 auto; padding: 0 var(--gutter) var(--s-9); }
+.findings-topbar { display: flex; align-items: center; gap: var(--s-3); margin: var(--s-4) 0; }
+.findings-title { margin: 0; }
+.findings-intro { padding: var(--s-3); font-size: var(--fs-small); }
+.findings-notice {
+  margin: var(--s-3) 0; padding: var(--s-3);
+  border-left: 3px solid var(--border); color: var(--text-muted); font-size: var(--fs-small);
+}
+.findings-notice__sub { margin: var(--s-1) 0 0 0; }
+.findings-controls { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin: var(--s-4) 0 var(--s-2); }
+.findings-select-prompt { margin: 0; font-weight: var(--fw-strong); font-size: var(--fs-small); }
+.findings-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.finding-item { padding: var(--s-3); min-width: 0; }
+.finding-item__label { display: flex; align-items: center; gap: var(--s-2); cursor: pointer; min-width: 0; }
+.finding-item__check { width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+.finding-item__cat { font-weight: var(--fw-strong); font-size: var(--fs-small); overflow-wrap: anywhere; min-width: 0; }
+.finding-item__harm { margin: var(--s-2) 0 0 0; font-size: var(--fs-small); overflow-wrap: anywhere; }
+.finding-item__caveat { margin: var(--s-1) 0 0 0; color: var(--muted-paper); font-size: var(--fs-small); overflow-wrap: anywhere; }
+.finding-item__quote {
+  margin: var(--s-2) 0 0 0; padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--border); font-style: italic;
+  white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-width: 100%;
+}
+.finding-item__field-label {
+  display: inline-block; font-weight: var(--fw-strong); font-size: var(--fs-label);
+  text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted-paper); margin-top: var(--s-2);
+}
+.finding-item__support, .finding-item__context, .finding-item__exception { margin: var(--s-2) 0 0 0; }
+.finding-item__quote--context { border-left-color: var(--accent, #6a7fb0); }
+.finding-item__quote--exception { border-left-color: var(--warning, #b08a3a); }
+.finding-item__anchor { margin: var(--s-1) 0 0 0; font-family: var(--font-mono); font-size: var(--fs-label); color: var(--muted-paper); }
+/* 1b: ONE neutral model-badge style — no ink fill, no dashed border, no colour
+   that reads as a ranking. Used for every model finding regardless of state. */
+.status-badge--model {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-strong);
+  padding: 0 var(--s-2);
+  border: 1px solid var(--line-soft-paper, #c9c2b8);
+  border-radius: var(--radius-sm, 4px);
+  background: transparent;
+  color: var(--ink, inherit);
+}
+/* Visually-hidden utility: available to assistive tech, off-screen visually. */
+.vh {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  clip: rect(0 0 0 0); clip-path: inset(50%);
+  overflow: hidden; white-space: nowrap;
+}
+
+/* Outcome 2 (option T): in-text manifestation. */
+.manif-analysis-line {
+  margin-top: var(--s-2);
+  font-size: var(--fs-small);
+  line-height: var(--lh-body);
+  color: var(--text);
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+}
+/* Literal mark: a non-colour cue (underline) is REQUIRED; a faint Paper tint may
+   be added. Must keep >= 4.5:1 contrast — the underline carries the meaning so
+   colour is not the only signal. */
+.manif-mark {
+  background: var(--paper-tint, rgba(176, 138, 58, 0.14));
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+.manif-clause-badge { margin-left: var(--s-1); }
+.manif-clause-hedge {
+  margin: var(--s-1) 0 0 0;
+  font-size: var(--fs-small);
+  font-style: italic;
+  color: var(--muted-paper);
+  max-width: var(--measure);
+}
+.manif-clause-links { margin: var(--s-1) 0 0 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+/* Active-clause emphasis: badges/marks are always present; emphasis turns on for
+   the active clause (reading position or keyboard focus). One slow ease.
+   3.6 / defect 21: the transition targets box-shadow + background-color, so the
+   active/focus state must ACTUALLY change those properties (previously it only
+   changed `outline`, leaving the transition animating nothing). The outline
+   remains the non-colour focus cue; the box-shadow + faint tint add the
+   emphasis the transition animates. */
+.paragraph-item { transition: box-shadow var(--dur-slow, 320ms) ease, background-color var(--dur-slow, 320ms) ease; }
+.paragraph-item:focus, .paragraph-item:focus-within, .paragraph-item:target {
+  outline: 2px solid var(--focus, #6a7fb0);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px var(--paper-tint);
+  background-color: var(--paper-tint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .paragraph-item { transition: none; }
+}
+
+.findings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: var(--s-5); }
+
+/* Wave C C1 completion: saved readings history list (FINAL tokens). */
+.readings-section { margin-top: var(--s-6); }
+.readings-title { margin: 0 0 var(--s-3) 0; font-size: var(--fs-body); font-weight: var(--fw-strong); }
+.readings-empty { color: var(--text-muted); font-style: italic; font-size: var(--fs-small); }
+.readings-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-3); }
+.reading-card { padding: var(--s-3); min-width: 0; }
+.reading-card__header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-2); }
+.reading-card__label { margin: 0; font-size: var(--fs-body); overflow-wrap: anywhere; min-width: 0; }
+.reading-card__version { font-family: var(--font-mono); font-size: var(--fs-label); color: var(--muted-paper); flex: 0 0 auto; }
+.reading-card__meta { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-2) 0; }
+.reading-card__meta div { min-width: 0; }
+.reading-card__meta dt { font-size: var(--fs-label); color: var(--muted-paper); text-transform: uppercase; letter-spacing: var(--ls-label); }
+.reading-card__meta dd { margin: 0; font-size: var(--fs-small); overflow-wrap: anywhere; }
+.reading-card__actions { margin-top: var(--s-2); }
+
+.reading-footer {
+  padding: var(--s-4) var(--gutter);
+  text-align: center;
+  border-top: 1px solid var(--border);
+}
+
+.reading-footer__note,
+.reading-footer__state,
+.reading-footer__hash {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.reading-footer__state {
+  margin-top: var(--s-1);
+}
+
+/* ── Saved Cards Screen ────────────────────────────────────────────────── */
+.saved-cards-screen {
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--s-6) var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+}
+
+.saved-cards-topbar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+.saved-cards-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-display-l);
+  font-weight: 600;
+  color: var(--bone);
+}
+
+.empty-cards {
+  padding: var(--s-7);
+  text-align: center;
+}
+
+.empty-note {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  margin-top: var(--s-3);
+}
+
+.cards-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.snapshot-card {
+  padding: var(--s-4) var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.snapshot-card__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.snapshot-card__label {
+  font-family: var(--font-display);
+  font-size: var(--fs-display-m);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.snapshot-card__cls-status {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  color: var(--unc-paper);
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+}
+
+.snapshot-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-6);
+}
+
+.snapshot-card__meta div {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.snapshot-card__meta dt {
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+  color: var(--muted-paper);
+}
+
+.snapshot-card__meta dd {
+  font-size: var(--fs-small);
+  color: var(--ink);
+}
+
+.snapshot-hash {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.snapshot-card__actions {
+  display: flex;
+  gap: var(--s-3);
+  margin-top: var(--s-1);
+}
+
+.saved-cards-footer {
+  text-align: center;
+  padding-top: var(--s-4);
+}
+
+.saved-cards-note {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+@media (min-width: 768px) {
+  :root { --gutter: 24px; }
+  .app-wordmark { font-size: 56px; }
+}
+
+@media (min-width: 1200px) {
+  :root { --gutter: 32px; }
+}
+
+@media (max-width: 600px) {
+  .entry-card { padding: var(--s-4); }
+  .entry-actions { flex-direction: column; align-items: stretch; }
+  .entry-actions__sep { text-align: center; }
+  .reading-topbar { flex-wrap: wrap; }
+  .doc-details { gap: var(--s-2) var(--s-4); }
+  .snapshot-card__header { flex-direction: column; }
+}
+
+
+/* ── Manifestation panel (03-manifestation, MAN-MULTI-01) ───────────────────
+ * Isolated clause-resident panel. Night well (dark ground #0A0910), never
+ * overlaps clause text (it is a separate block, not absolutely positioned over
+ * content). Fixed identity crop only — no severity scale, no animation. Static
+ * under prefers-reduced-motion (the image carries no motion to begin with; the
+ * chip transition is removed below for safety). Max 2x density is enforced in
+ * the component's srcset (128→256), not here.
+ */
+.man-panel {
+  background-color: var(--well);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+  padding: var(--s-5);
+  max-width: var(--panel-max);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.man-panel__heading {
+  font-family: var(--font-display);
+  font-size: var(--fs-display-m);
+  font-weight: var(--fw-strong);
+  color: var(--text-strong);
+  line-height: var(--lh-display-m);
+}
+
+.man-panel__none {
+  color: var(--text-muted);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+
+.man-panel__select {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.man-panel__hint {
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-muted);
+}
+
+.man-panel__chips {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.man-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: var(--s-2) var(--s-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--r-pill);
+  background-color: var(--surface);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-small);
+  cursor: pointer;
+  transition: background-color var(--dur-fast, 120ms) ease,
+              border-color var(--dur-fast, 120ms) ease;
+}
+
+.man-chip:hover {
+  border-color: var(--focus);
+}
+
+.man-chip--active {
+  background-color: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+  font-weight: var(--fw-strong);
+}
+
+/* ── Resident figure — fixed identity crop ───────────────────────────────── */
+.man-figure {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-4);
+}
+
+.man-figure__frame {
+  flex: 0 0 auto;
+  width: 128px;
+  height: 128px;
+  border-radius: var(--r-2);
+  overflow: hidden;
+  background-color: var(--night);
+  border: 1px solid var(--line-soft);
+}
+
+.man-figure__img {
+  display: block;
+  width: 128px;
+  height: 128px;
+  object-fit: cover;
+}
+
+.man-figure__caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.man-figure__name {
+  font-family: var(--font-display);
+  font-size: var(--fs-body-l);
+  font-weight: var(--fw-strong);
+  color: var(--text-strong);
+}
+
+.man-figure__topic {
+  font-size: var(--fs-small);
+  color: var(--text);
+}
+
+.man-figure__desc {
+  font-size: var(--fs-small);
+  color: var(--text-muted);
+  line-height: var(--lh-small);
+}
+
+.man-figure__note {
+  font-size: var(--fs-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-top: var(--s-1);
+}
+
+/* Static under reduced motion: no transitions on the chooser controls. */
+@media (prefers-reduced-motion: reduce) {
+  .man-chip { transition: none; }
+}
+
+
+/* ── Wave D: FULL-ANALYSIS presentation (synthesis panel + rich finding fields)
+ * The LLM contract reader (FULL-ANALYSIS-01) renders a document-level synthesis
+ * panel above the findings and, per finding, extra fields: accepting party,
+ * conditions, cross-references, cross-clause related passages (verbatim quotes),
+ * a benefit/mitigation line and a hedged legal qualification. These rendered
+ * with default (unstyled) spacing before; this block gives them readable,
+ * bounded, bilingual-safe styling using FINAL tokens only — no new colours,
+ * type scale or motion. Nothing is positioned over the contract text or the
+ * analysis: every piece is in normal flow on the Paper card, so the source text
+ * and the full analysis are never obscured. Mobile-safe (min-width:0 /
+ * overflow-wrap). Contrast uses the on-paper muted/ink tokens already verified
+ * in contrast-v1.3.json. */
+
+/* Document-level synthesis panel (on-paper card already applied in markup). */
+.findings-synthesis {
+  margin: var(--s-4) 0;
+  padding: var(--s-4) var(--s-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+.findings-synthesis__title {
+  margin: 0 0 var(--s-1) 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-display-m);
+  line-height: var(--lh-display-m);
+  font-weight: var(--fw-strong);
+  color: var(--ink);
+}
+
+.findings-synthesis__row {
+  margin: 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  max-width: var(--measure);
+}
+
+/* Overall-uncertainty row reads as a subordinate caveat (muted, like caveats). */
+.findings-synthesis__row--uncertainty {
+  color: var(--muted-paper);
+}
+
+/* The synthesis field labels reuse the small uppercase field-label treatment. */
+.findings-synthesis__row .finding-item__field-label {
+  margin-top: 0;
+}
+
+/* O1.1 (P-05): the missing/incorporated documents anchored list. Each item is a
+ * name with either a paragraph link (located) or a not-located marker. The list is
+ * a plain bulleted list bounded to the reading measure. */
+.findings-missing-docs__intro {
+  display: block;
+  font-size: var(--fs-small);
+  color: var(--muted-paper);
+  margin: 0.25rem 0;
+}
+.findings-missing-docs {
+  list-style: disc;
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.4rem;
+  font-size: var(--fs-small);
+}
+.findings-missing-docs__item {
+  margin: 0.15rem 0;
+}
+.findings-missing-docs__name {
+  font-weight: 600;
+}
+.findings-missing-docs__unlocated {
+  color: var(--muted-paper);
+  font-style: italic;
+}
+.findings-missing-docs__link {
+  margin-left: 0.25rem;
+}
+
+/* Per-finding labelled lines (party / conditions / cross-refs / benefits /
+ * legal). All share the small, wrap-safe body treatment; the field label is the
+ * existing uppercase token. Bounded to the reading measure for readability. */
+.finding-item__party,
+.finding-item__conditions,
+.finding-item__crossrefs,
+.finding-item__benefits,
+.finding-item__plain,
+.finding-item__example,
+.finding-item__legal {
+  margin: var(--s-2) 0 0 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-body);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  max-width: var(--measure);
+}
+
+/* The hedged legal qualification is visibly SEPARATE from the source-supported
+ * disadvantage: a muted voice + a thin left rule, so a reader does not mistake
+ * interpretation for a quoted fact. FINAL tokens only (no verdict colour). */
+.finding-item__legal {
+  color: var(--muted-paper);
+  border-left: 3px solid var(--line-soft-paper);
+  padding-left: var(--s-3);
+}
+
+/* A benefit/mitigation the document itself provides — normal ink voice. */
+.finding-item__benefits {
+  color: var(--ink);
+}
+
+/* Presentation-truth outcome 1: the FIXED model-path hedge line. Muted, with a
+ * thin top rule so it reads as a standing caveat, not model-authored prose. */
+.finding-item__hedge {
+  margin: var(--s-2) 0 0 0;
+  padding-top: var(--s-1);
+  border-top: 1px solid var(--line-soft-paper);
+  font-size: var(--fs-small);
+  line-height: var(--lh-body);
+  color: var(--muted-paper);
+  font-style: italic;
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+}
+
+/* COMPREHENSION-WAVE: plain-language restatement — plain ink, reader-facing. */
+.finding-item__plain {
+  color: var(--ink);
+}
+
+/* COMPREHENSION-WAVE: illustrative example — muted/italic so it reads clearly
+ * as a hypothetical explanation, not a quoted fact or a claim about the user.
+ * The single field label (which already says "(hypothetical)"/"(hipotético)")
+ * is the ONLY hypothetical marker — no separate badge, to avoid duplication. */
+.finding-item__example {
+  color: var(--muted-paper);
+  font-style: italic;
+}
+
+/* Keep the example's field label upright + emphasized so the single hypothetical
+ * marker stays legible against the italic example body. */
+.finding-item__field-label--example {
+  font-style: normal;
+}
+
+/* COMPREHENSION-WAVE: personal review summary — the reader's own notes and
+ * questions, visibly separate from the model analysis. FINAL tokens only. */
+.findings-personal {
+  margin: var(--s-4) 0;
+  padding: var(--s-4) var(--s-5);
+}
+
+.findings-personal__title {
+  margin: 0 0 var(--s-1) 0;
+  font-family: var(--font-display);
+}
+
+.findings-personal__note {
+  margin: 0 0 var(--s-3) 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-small);
+  color: var(--text-muted);
+  max-width: var(--measure);
+}
+
+/* Presentation-truth outcome 5: restored intended-use line in the personal
+ * summary (read-only), matching the export. */
+.findings-personal__intended-use {
+  margin: 0 0 var(--s-3) 0;
+  font-size: var(--fs-small);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+}
+
+.findings-personal__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  margin-top: var(--s-3);
+}
+
+.findings-personal__input {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+  font-size: var(--fs-small);
+  padding: var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 4px);
+  background: var(--surface, #fff);
+  color: var(--text);
+}
+
+/* Cross-clause related passages: a labelled block with an indented list of
+ * verbatim quotes from OTHER sections, each with a localized role. The quotes
+ * reuse the finding quote styling (green-ish related border already defined by
+ * .finding-item__quote--related). The role label is a small muted lead-in. */
+.finding-item__related {
+  margin: var(--s-2) 0 0 0;
+  min-width: 0;
+}
+
+.finding-item__related-list {
+  list-style: none;
+  margin: var(--s-1) 0 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.finding-item__related-item {
+  min-width: 0;
+}
+
+.finding-item__related-role {
+  font-size: var(--fs-label);
+  font-weight: var(--fw-strong);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--muted-paper);
+}
+
+.finding-item__quote--related {
+  border-left-color: var(--ghost-deep);
+}
+
+/* The honest "model analysis unavailable / not configured" banner and the
+ * rule-drift notice: both reuse the subordinate .findings-notice treatment on
+ * the Night shell (a thin left rule + the dark-ground ghost accent, readable on
+ * the dark background). role=note/alert in markup. Not alarming. */
+.findings-notice--analysis,
+.findings-notice--drift {
+  border-left-color: var(--ghost-deep);
+  color: var(--ghost-light);
+}
+
+/* Phone: the synthesis panel and findings keep comfortable padding at 320–390. */
+@media (max-width: 600px) {
+  .findings-synthesis { padding: var(--s-3) var(--s-4); }
+}
+
+/* ── D9 / O3.2: session-trace footer (session mode only) ─────────────────── */
+.session-trace-footer {
+  margin: 2rem auto 1rem;
+  max-width: 48rem;
+  padding: 0 1rem;
+  text-align: center;
+}
+.session-trace-note {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+/* ── A7: skip link (visible only when focused) ───────────────────────────── */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: var(--s-2) var(--s-4);
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+.skip-link:focus {
+  left: var(--s-2);
+  top: var(--s-2);
+}
+
+/* ── A1 onboarding / A2 legend / A6 truncation notice ────────────────────── */
+.entry-onboarding {
+  margin: 0 0 var(--s-4);
+  padding: var(--s-3);
+  border-left: 3px solid var(--accent, #8a6aa0);
+  background: rgba(138, 106, 160, 0.06);
+}
+.entry-onboarding__title { font-weight: bold; margin: 0 0 var(--s-1); }
+.entry-onboarding__body { margin: 0; font-size: var(--fs-small); }
+.findings-legend { margin: 0 0 var(--s-3); font-size: var(--fs-small); }
+.findings-legend__summary { cursor: pointer; font-weight: bold; }
+.findings-legend__note { font-style: italic; opacity: 0.85; }
+.findings-truncated-notice {
+  margin: var(--s-2) 0;
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid #b08a3a;
+  background: #fbf7ee;
+  color: #5a4a1a;
+}
+
+/* ── A3: "In short" summary block above the findings cards ────────────────── */
+.findings-in-short { margin: 0 0 var(--s-3); }
+.findings-in-short__title { margin: 0 0 var(--s-1); font-size: var(--fs-small); }
+.findings-in-short__counts { margin: 0; font-weight: bold; }
+
+/* ── A7: heading hierarchy (h1 per screen, cards h3 under an h2) ──────────── */
+h1.doc-label { font-size: var(--fs-body); font-weight: bold; margin: 0; }
+.findings-cards-heading { font-size: var(--fs-small); margin: var(--s-2) 0; }
+
+/* ── A4: card density — extra fields under a disclosure ──────────────────── */
+.finding-item__more { margin-top: var(--s-2); }
+.finding-item__more-summary { cursor: pointer; font-size: var(--fs-small); color: var(--text-muted); }
+
+/* ── K15 S9ab: durable multi-document review screens (minimal, layout only) ─────────────────────── */
+.review-screen {
+  max-width: 56rem;
+  /* #app is a flex column: with auto side margins a child shrinks to fit its max-content, so a
+     nowrap control widened the whole page (417px at 390). Fill the column and allow shrinking. */
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 1rem;
+}
+/* Review controls may carry long ES/EN labels: wrap them instead of widening the page. */
+.review-screen .btn {
+  white-space: normal;
+  max-width: 100%;
+  height: auto;
+  min-height: var(--target);
+  padding-block: var(--s-2);
+  text-align: center;
+}
+.review-header,
+.review-card { min-width: 0; max-width: 100%; }
+.review-header { margin-bottom: 1rem; }
+.review-title { margin: 0.5rem 0; }
+.review-lead { margin: 0.25rem 0 0; }
+.review-card { margin-bottom: 1rem; padding: 1rem; }
+.review-h2 { margin: 0 0 0.5rem; font-size: 1.15rem; }
+.review-h3 { margin: 1rem 0 0.5rem; font-size: 1rem; }
+.review-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; }
+.review-list,
+.review-source-list,
+.review-tasks,
+.review-claims { padding-left: 1.25rem; margin: 0.25rem 0; }
+.review-source-list { list-style: none; padding-left: 0; }
+.review-source { border: 1px solid currentColor; border-radius: 0.25rem; padding: 0.5rem 0.75rem; margin-bottom: 0.5rem; }
+.review-source--active { border-width: 2px; }
+.review-source--off { opacity: 0.75; }
+.review-source__include { display: flex; align-items: center; gap: 0.5rem; overflow-wrap: anywhere; }
+.review-editor { margin-top: 0.75rem; }
+.review-task { margin-bottom: 0.75rem; overflow-wrap: anywhere; }
+.review-task__error { overflow-wrap: anywhere; }
+.review-confirm { margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+/* Contract/claim text is data: wrap it instead of overflowing on a 390px viewport. */
+.review-literal,
+.review-hash,
+.review-claims li { overflow-wrap: anywhere; word-break: break-word; }
+.review-pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24rem;
+  overflow: auto;
+  margin: 0.5rem 0;
+}
+.review-screen code { overflow-wrap: anywhere; }
+
+/* ── K15 S9c: review results and evidence ─────────────────────────────────────
+   Long model text, quotes, ids, emoji and HTML-looking strings are plain text and must wrap at 320px. */
+.ev-root,
+.ev-root * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.ev-root { max-width: 100%; }
+.ev-section { margin-top: 1.25rem; padding-top: 0.75rem; border-top: 1px solid rgba(127, 127, 127, 0.35); }
+.ev-h { font-size: 1.1rem; margin: 0 0 0.5rem; }
+.ev-outcome { font-weight: 600; margin: 0.75rem 0; }
+.ev-warning { border-left: 3px solid currentColor; padding-left: 0.6rem; }
+.ev-claims,
+.ev-disputes,
+.ev-notes,
+.ev-spans,
+.ev-stage-list { list-style: none; margin: 0; padding: 0; }
+.ev-claims { counter-reset: none; }
+.ev-claim,
+.ev-dispute,
+.ev-calc,
+.ev-stage {
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border: 1px solid rgba(127, 127, 127, 0.4);
+  border-radius: 6px;
+}
+.ev-claim__title { font-size: 0.95rem; margin: 0 0 0.35rem; }
+.ev-stage__title { font-size: 1rem; margin: 0 0 0.35rem; }
+.ev-assertion { margin: 0.25rem 0 0.5rem; font-size: 1.05rem; line-height: 1.45; white-space: pre-wrap; }
+.ev-field { margin: 0.6rem 0; }
+.ev-label { font-size: 0.85rem; margin: 0 0 0.25rem; text-transform: none; letter-spacing: 0; }
+.ev-note { margin: 0.25rem 0; }
+.ev-text { margin: 0.15rem 0; white-space: pre-wrap; }
+.ev-literal { white-space: pre-wrap; }
+.ev-span { margin: 0.35rem 0; }
+.ev-quote {
+  margin: 0.25rem 0;
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid currentColor;
+  white-space: pre-wrap;
+  font-style: normal;
+}
+.ev-quote--unlocated { border-left-style: dashed; opacity: 0.85; }
+.ev-meta { margin: 0.15rem 0 0; }
+.ev-detail { margin: 0.25rem 0; }
+.ev-detail__key { font-weight: 600; margin-top: 0.35rem; }
+.ev-detail__value { margin: 0 0 0.2rem; white-space: pre-wrap; }
+/* SM4b: the context facts list also renders outside .ev-root (in the Documents card), so the wrapping
+   rules from .ev-root * do not reach it. Long unbroken untrusted literals wrap inside the card; text is
+   unchanged (no truncation, no inserted breaks). */
+.ev-detail,
+.ev-detail__key,
+.ev-detail__value {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.ev-more { margin: 0.5rem 0; }
+.ev-more > summary { cursor: pointer; }
+.ev-stage-item { margin: 0.3rem 0; }
+.ev-stage-error { white-space: pre-wrap; }
+.ev-calc__result { font-size: 1.05rem; margin: 0.25rem 0; }
+.ev-prov .review-hash,
+.ev-prov code { white-space: pre-wrap; }
+@media (max-width: 480px) {
+  .ev-claim,
+  .ev-dispute,
+  .ev-calc,
+  .ev-stage { padding: 0.55rem; }
+  .ev-quote { padding: 0.3rem 0.45rem; }
+}
+
+/* ── K15 S9d: retained (offline) review, Saved list and local keep/export ───────────────────────── */
+.ret-banner {
+  border-inline-start: 4px solid currentColor;
+}
+.ret-banner p,
+.sv-reviews li,
+.sv-reviews .partial-error-item {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.sv-reviews .sv-title {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  min-width: 0;
+}
+.sv-reviews .partial-error-item .btn {
+  margin-inline-start: 0.5rem;
+}
+@media (max-width: 480px) {
+  .ret-banner .review-actions,
+  .sv-reviews .reading-card__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ── K15 S10a: continuous original-source reader ─────────────────────────────────────────────────
+   The source region is plain, flat and untextured (no paper card behind literal contract text). Long
+   words, emoji and combining marks wrap at 320px without altering the text. Highlights use underline
+   style, not colour alone: solid = supporting quote, dotted = counter-evidence. */
+.review-screen [hidden] { display: none !important; }
+.fr-root { min-width: 0; max-width: 100%; border: 1px solid rgba(127, 127, 127, 0.45); border-radius: 6px; background: none; }
+.fr-root,
+.fr-root * { min-width: 0; overflow-wrap: anywhere; }
+.fr-selector { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.fr-select { max-width: 100%; min-height: var(--target, 2.75rem); }
+.fr-scroll {
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid rgba(127, 127, 127, 0.55);
+  border-radius: 4px;
+  background: var(--surface, var(--bg, Canvas));
+  background-image: none;
+  color: var(--text, CanvasText);
+}
+.fr-scroll:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.fr-text {
+  margin: 0;
+  padding: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-variant-ligatures: none;
+  line-height: 1.55;
+  background: none;
+  background-image: none;
+}
+.fr-seg {
+  background: none;
+  color: inherit;
+  padding: 0;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.fr-seg--support { text-decoration-line: underline; text-decoration-style: solid; }
+.fr-seg--counter { text-decoration-line: underline; text-decoration-style: dotted; }
+.fr-seg--support.fr-seg--counter { text-decoration-style: double; }
+.fr-seg--current { outline: 2px solid currentColor; outline-offset: 1px; background: rgba(127, 127, 127, 0.22); }
+.fr-seg:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.fr-unavailable { border-left: 3px solid currentColor; padding-left: 0.6rem; margin: 0.75rem 0; }
+.fr-citation-list { list-style: none; margin: 0.25rem 0; padding: 0; }
+.fr-citation { margin: 0.25rem 0; }
+.fr-citation__btn { text-align: start; justify-content: flex-start; width: 100%; }
+.fr-citation__preview { white-space: pre-wrap; }
+@media (max-width: 480px) {
+  .fr-root { padding: 0.6rem; }
+  .fr-scroll { max-height: 60vh; }
+  .fr-text { padding: 0.5rem; }
+  .fr-select { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr-scroll { scroll-behavior: auto; }
+}
+
+/* ── K15 S10b/S10c: literal search, verified-quote tour, "shown on screen" ───────────────────────────
+   Hits use an outline (not colour alone) so they stay distinct from the underline of quotes; the current
+   hit is heavier. Everything wraps at 320px and every control stays reachable. */
+.fr-tools { margin: 0.75rem 0; min-width: 0; max-width: 100%; }
+.fr-search,
+.fr-tour { margin: 0.5rem 0 0.75rem; min-width: 0; }
+.fr-search__row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.35rem 0; }
+.fr-search__row label { flex: 0 1 auto; }
+.fr-search__input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--target, 2.75rem);
+  box-sizing: border-box;
+}
+.fr-search__status { overflow-wrap: anywhere; }
+.fr-seg--hit { outline: 1px dashed currentColor; outline-offset: 1px; background: rgba(127, 127, 127, 0.12); }
+.fr-seg--hit-current { outline: 3px solid currentColor; outline-offset: 1px; background: rgba(127, 127, 127, 0.3); }
+.fr-seg--hit-current:focus-visible { outline-width: 4px; }
+.fr-tour-start { margin: 0.5rem 0; }
+.ev-claim__primary { min-width: 0; }
+.ev-shown__line { font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .fr-search__row { flex-direction: column; align-items: stretch; }
+  .fr-search__input,
+  .fr-search__row .fr-select { width: 100%; flex: 1 1 auto; }
+  .fr-tools .review-actions { flex-direction: column; align-items: stretch; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fr-tools,
+  .fr-seg--hit,
+  .fr-seg--hit-current { transition: none; animation: none; scroll-behavior: auto; }
+}
+
+/* ── K15 S10d: complete FINAL visual kit ─────────────────────────────────────────────────────────────
+   Decorative art only (alt="" / aria-hidden in the markup); the real state is always text. Every image has
+   fixed width/height attributes so nothing shifts when it decodes. FINAL palette and type only: no new
+   colours, no severity colour, no state colour. Art files live in /assets/k15 (small WebP only).
+   Paper grain is applied ONLY to nonliteral chrome (.art-grain: the shared header and footer strip) at
+   opacity <= .15 and never behind source text, quotes or evidence. */
+
+/* Grain: a ::before layer under the chrome's own content. */
+.art-grain { position: relative; isolation: isolate; }
+.art-grain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url('/assets/k15/ht-paper-grain-768x512-tile.webp');
+  background-repeat: repeat;
+  background-size: 384px 256px;
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+/* Compact shared header on the inner screens. */
+.app-header {
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 var(--s-4);
+  background-color: var(--ink);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-2);
+}
+.app-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-2) var(--s-3);
+  min-width: 0;
+}
+.app-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0 var(--s-2);
+  background: none;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-pill);
+  color: var(--bone);
+  font: inherit;
+}
+.app-header__brand--link { cursor: pointer; }
+.app-header__brand--link:hover { border-color: var(--control-border); }
+.app-header__mark { flex: 0 0 auto; width: 28px; height: 28px; display: block; }
+.app-header__word {
+  font-family: var(--font-wordmark);
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  color: var(--bone);
+  overflow-wrap: anywhere;
+}
+
+/* Decorative bands. */
+.art-band {
+  width: 100%;
+  max-width: 100%;
+  margin: var(--s-4) 0;
+  overflow: hidden;
+  line-height: 0;
+  background-color: var(--night);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-2);
+}
+.art-band img { display: block; width: 100%; height: auto; max-width: 100%; }
+.entry-review .art-band { margin: 0 0 var(--s-3); }
+.entry-screen .art-band { max-width: 720px; }
+.three-screen .art-band { margin: var(--s-3) 0; }
+.ev-root .art-band { margin: var(--s-3) 0; }
+
+/* State frames: wait corridor (live active task only) and saved-empty (genuinely empty archive only). */
+.state-frame {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  margin: var(--s-3) 0;
+  min-width: 0;
+}
+.state-frame__art {
+  display: block;
+  flex: 0 0 auto;
+  height: auto;
+  max-width: 100%;
+  border-radius: var(--r-2);
+  background-color: var(--night);
+}
+.state-frame--wait .state-frame__art { width: 200px; }
+.state-frame--saved-empty .state-frame__art { width: 160px; margin-inline: auto; }
+.state-frame__body { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.empty-cards .state-frame { justify-content: center; }
+@media (min-width: 640px) {
+  .state-frame--wait .state-frame__art { width: 280px; }
+}
+
+/* Shared closing chrome. */
+.brand-footer {
+  width: 100%;
+  margin-top: auto;
+  padding: var(--s-5) var(--gutter) var(--s-4);
+  background-color: var(--night);
+  border-top: 1px solid var(--line-soft);
+}
+.brand-footer .art-band {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  border-radius: var(--r-2);
+}
+
+/* Room backdrop around the complete-source reader. The backdrop is only the frame; the literal source sits
+   on opaque, clean Paper with no texture, and the controls sit on an opaque Ink panel. Nothing overlays
+   the text and the frame has a fixed padding, so nothing covers evidence or shifts the layout. */
+.fr-room {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 0 var(--s-4);
+  padding: var(--s-4);
+  background-color: var(--night);
+  background-image: url('/assets/k15/ht-room-backdrop-1536x864.webp');
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-2);
+}
+.fr-room .fr-root {
+  background-color: var(--ink);
+  background-image: none;
+  border-color: var(--line-soft);
+  margin-bottom: 0;
+}
+.fr-room .fr-scroll {
+  background-color: var(--paper);
+  background-image: none;
+  color: var(--ink);
+  border-color: var(--border-ui-paper);
+}
+.fr-room .fr-scroll:focus-visible { outline: 3px solid var(--ghost-light); outline-offset: 2px; }
+.fr-room .fr-text { background: none; background-image: none; color: var(--ink); }
+@media (max-width: 480px) {
+  .fr-room { padding: var(--s-2); }
+}
+
+/* Header rhythm on the review screens: the compact header replaces the bare locale bar. */
+.review-screen > .app-header,
+.saved-cards-screen > .app-header,
+.three-screen > .app-header { margin-bottom: var(--s-4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header__brand,
+  .art-band img,
+  .state-frame__art { transition: none; animation: none; }
+}
+
+/* ── K15 S10d correction: readable controls, quiet offline art, evidence-first, compact reader ───────── */
+
+/* Decorative art that failed to load (offline): no broken-image icon, same frame, same size, flat
+   FINAL background. The image carries no text, so nothing meaningful is hidden. */
+img[data-art-state='unavailable'] { visibility: hidden; }
+.art-band { aspect-ratio: 4 / 1; }
+.state-frame--wait .state-frame__art { aspect-ratio: 3 / 2; }
+.state-frame--saved-empty .state-frame__art { aspect-ratio: 1 / 1; }
+.app-header__mark { background-color: var(--ink); }
+
+/* Saved archive: controls wrap inside the page (320px) and keep their full text; danger styles above. */
+.saved-cards-screen { min-width: 0; }
+.saved-cards-screen > * { min-width: 0; max-width: 100%; }
+.saved-cards-screen .btn {
+  white-space: normal;
+  max-width: 100%;
+  height: auto;
+  min-height: var(--target);
+  padding-block: var(--s-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.snapshot-card__actions,
+.reading-card__actions,
+.reading-card__confirm,
+.saved-erase-all,
+.saved-erase-all__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  min-width: 0;
+  max-width: 100%;
+}
+.reading-card__confirm-q,
+.saved-erase-all__q { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; margin: 0; }
+.saved-erase-all__q { color: var(--text); font-size: var(--fs-small); }
+.saved-cards-title { overflow-wrap: anywhere; min-width: 0; }
+.snapshot-card__label { overflow-wrap: anywhere; min-width: 0; }
+.partial-error-item { overflow-wrap: anywhere; min-width: 0; }
+
+/* Review screen: compact header while the complete-source reader is open. */
+.review-header--compact { margin-bottom: var(--s-2); }
+.review-header--compact .review-title { margin: 0; font-size: 1.05rem; }
+
+/* Complete-source reader: the original text is primary; controls are compact. */
+.fr-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); margin: 0 0 var(--s-2); }
+.fr-bar .review-h2 { margin: 0; flex: 1 1 8rem; }
+.fr-title { margin: 0 0 var(--s-1); }
+.fr-selector { margin: 0 0 var(--s-1); }
+.fr-note { margin: var(--s-1) 0; font-size: var(--fs-small); line-height: var(--lh-small); }
+.fr-tools-box { margin: var(--s-2) 0; border: 1px solid var(--line-soft); border-radius: var(--r-1); }
+.fr-tools-summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 var(--s-3);
+  cursor: pointer;
+  font-weight: var(--fw-strong);
+  color: var(--text);
+}
+.fr-tools-box > .fr-tools { padding: 0 var(--s-3) var(--s-2); margin: 0; }
+.fr-scroll { max-height: 75vh; }
+@media (max-width: 480px) {
+  .fr-scroll { max-height: 70vh; }
+}
+
+
+/* ── K15 SM4b: semantic review sections (interpretations, scenarios, model judgment, independent inventory).
+ * Reuses the existing review/evidence classes (ev-*, review-card, on-paper) and FINAL tokens only. Everything
+ * is in normal flow on the opaque Paper card; nothing is positioned over the contract text or the analysis.
+ * Differences between kinds of statement are carried by text AND a border style, never by colour alone:
+ * solid left rule = what the source says, dashed left rule = what the user stated (unverified). */
+.sem-root { min-width: 0; }
+.sem-root .ev-section { margin-top: var(--s-5); }
+.sem-card,
+.sem-scenario,
+.sem-target,
+.sem-observation { min-width: 0; overflow-wrap: anywhere; }
+.sem-source {
+  border-left: 3px solid var(--ink);
+  padding-left: var(--s-3);
+}
+.sem-user {
+  border-left: 3px dashed var(--muted-paper);
+  padding-left: var(--s-3);
+}
+.sem-ref { list-style: none; }
+.sem-struct { margin: var(--s-2) 0; }
+.sem-stage-line { margin: var(--s-1) 0; }
+.sem-group { margin-top: var(--s-4); }
+.sem-blind { overflow-wrap: anywhere; }
+.sem-blind--not-performed,
+.sem-blind--not-recorded,
+.sem-blind--unconfirmed,
+.sem-blind--unreadable,
+.sem-blind--inventory-incomplete,
+.sem-blind--comparison-incomplete,
+.sem-blind--comparison-pending {
+  border-left: 3px dashed var(--muted-paper);
+  padding-left: var(--s-3);
+}
+.sem-blind--completed {
+  border-left: 3px solid var(--ink);
+  padding-left: var(--s-3);
+}
+.sem-target--unassessed,
+.sem-target--invalid,
+.sem-target--conflicting,
+.sem-target--unavailable,
+.sem-target--unknown {
+  border-left: 3px dashed var(--muted-paper);
+  padding-left: var(--s-3);
+}
+
+/* ── K15 SM5c: original PDF pages (page references, the page view, source original status) ───────────── */
+.ev-span--page {
+  list-style: none;
+  border-left: 3px dashed currentColor;
+  padding: 0.25rem 0 0.25rem 0.75rem;
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+.ev-pageref .ev-observation {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ev-visual {
+  margin: 0.5rem 0;
+}
+.os-root {
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+.ov-root {
+  overflow-wrap: anywhere;
+}
+.ov-pager {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.ov-pageof {
+  font-weight: 600;
+}
+.ov-frame {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid currentColor;
+  background: #fff;
+  margin: 0.75rem 0;
+  padding: 0;
+}
+.ov-frame[hidden] {
+  display: none;
+}
+.ov-canvas {
+  display: block;
+  max-width: 100%;
+  height: auto !important;
+  background: #fff;
+}
+.ov-ref {
+  margin-top: 1rem;
+}
+@media (max-width: 400px) {
+  .ov-pager .btn {
+    flex: 1 1 100%;
+  }
+}
+
+/* ── K16.6: earlier-review history, open points, applied cancellation ───────────────────────────
+   History is visibly different from a current finding: a dashed rule and italic quotes. Layout only;
+   no colour tokens are introduced and long ids / quotes wrap at 320px. */
+.rev-root .rev-history-text,
+.rev-root .ev-quote--history,
+.rev-root .rev-cand,
+.rev-root .rev-ob,
+.rev-root .rev-inv,
+.rev-root .rev-pending,
+.rev-ack {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.rev-root .rev-cand,
+.rev-root .rev-pending {
+  border-inline-start: 3px dashed currentColor;
+  padding-inline-start: 0.75rem;
+}
+.rev-root .ev-quote--history {
+  font-style: italic;
+  border-inline-start: 3px dashed currentColor;
+  margin-inline-start: 0;
+}
+.rev-root .rev-ob--unresolved {
+  border-inline-start: 3px solid currentColor;
+  padding-inline-start: 0.75rem;
+}
+.rev-root .rev-open-summary {
+  margin-block: 0.5rem;
+}
+.rev-root .review-hash,
+.rev-ack {
+  overflow-wrap: anywhere;
+}
+.rev-ack {
+  padding: 0.75rem 1rem;
+  margin-block: 0.75rem;
+}
+
+/* Open objection shown beside the claim it names (ReviewEvidence ObjectionNotice). */
+.ev-objection {
+  margin-block: 0.75rem;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid currentColor;
+  overflow-wrap: anywhere;
+}
+
+/* ── Entry: three ways to start; dossier: local vs model modes ───────────── */
+.entry-start__title { margin: 0 0 var(--s-2); font-family: var(--font-display); font-size: var(--fs-display-m); line-height: var(--lh-display-m); color: var(--ink); overflow-wrap: anywhere; }
+.entry-start__title--secondary { font-size: 24px; }
+.entry-start__lead { margin: 0 0 var(--s-4); max-width: var(--measure); color: var(--text); overflow-wrap: anywhere; }
+.entry-legacy-intro { margin-bottom: var(--s-4); padding-bottom: var(--s-3); border-bottom: 1px solid var(--line-soft-paper); }
+.entry-start__options { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: var(--s-4); }
+.entry-start__option { min-width: 0; padding: var(--s-4); border: 1px solid var(--border-ui-paper); border-radius: var(--r-2); background: var(--paper-dim); color: var(--ink); }
+.entry-start__option--primary { border-width: 2px; border-color: var(--accent-paper); background: var(--paper); }
+.entry-start__option-title { margin: 0 0 var(--s-2); font-size: var(--fs-body-l); line-height: 1.3; overflow-wrap: anywhere; }
+.entry-start__option-body, .entry-start__option-note { margin: 0 0 var(--s-3); overflow-wrap: anywhere; }
+.entry-start__option-note { font-size: var(--fs-small); color: var(--muted-paper); }
+.entry-start__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.entry-start__actions .btn { max-width: 100%; white-space: normal; text-align: center; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.entry-start__actions a.btn:focus-visible,
+.entry-start__actions button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (min-width: 900px) {
+  .entry-start__options { grid-template-columns: 1.25fr 1fr 1fr; align-items: start; }
+}
+.review-modes__grid { display: grid; grid-template-columns: 1fr; gap: var(--s-4); }
+.review-modes__item { min-width: 0; overflow-wrap: anywhere; }
+@media (min-width: 720px) {
+  .review-modes__grid { grid-template-columns: 1fr 1fr; }
+}
+#review-local-title:focus-visible, #review-remote-title:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+
+/* ── Local reading: long literals (source fingerprints, ids, quotes) wrap at 320px ───────────────────
+   A 64-character fingerprint has no break opportunity, so the citation line, the passage summary, the
+   quoted passage and every panel inside the local reading must be allowed to shrink and break anywhere.
+   Only wrapping changes: text, hashes, citations and links are untouched and fully selectable. */
+.local-read,
+.local-read * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.local-read { max-width: 100%; }
+.local-read details,
+.local-read summary,
+.local-read blockquote,
+.local-read li,
+.local-read p,
+.local-read label,
+.local-read dd {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.local-read blockquote { white-space: pre-wrap; }
+.local-read code,
+.local-read .review-hash { overflow-wrap: anywhere; word-break: break-all; }
+.local-read table { display: block; max-width: 100%; overflow-x: auto; }
+
+/* ── Entry: the primary multi-document action is visible in the first 900px ──────────────────────────
+   The main hero art, the wordmark and the legacy (single-text) section stay as they are. Inside the
+   start section the decorative door band moves after the options (CSS order only, nothing removed or
+   covered), so the primary action sits above it. Phones also tighten spacing and secondary copy size. */
+.entry-review { display: flex; flex-direction: column; width: 100%; }
+.entry-review > .art-band { order: 10; margin: var(--s-4) 0 0; }
+.entry-review > .entry-start__title,
+.entry-review > .entry-start__lead,
+.entry-review > .entry-start__options { order: 0; }
+
+@media (max-width: 600px) {
+  .entry-screen { padding-top: var(--s-3); gap: var(--s-4); }
+  .entry-hero { max-width: 300px; }
+  .app-wordmark { font-size: 36px; }
+  .entry-header { gap: var(--s-2); }
+  .app-tagline { font-size: var(--fs-body); line-height: 1.4; }
+  .entry-start__title { font-size: 24px; margin-bottom: var(--s-1); }
+  .entry-start__lead,
+  .entry-start__option-body { font-size: var(--fs-small); line-height: var(--lh-small); }
+  .entry-start__lead { margin-bottom: var(--s-3); }
+  .entry-start__option { padding: var(--s-3); }
+  .entry-start__option-title { font-size: var(--fs-body); }
+  .entry-start__option-body { margin-bottom: var(--s-2); }
+}
+
+@media (max-width: 360px) {
+  .entry-hero { max-width: 240px; }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Case-file example (ExampleDesk) and citation margin tab (SourceCue).
+   Reuses the house art, paper cards and lamp mark; adds no new brand asset.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Low house band above the paper file: keeps the house look without pushing the finding down. */
+.desk-band { max-height: 5.5rem; overflow: hidden; }
+.desk-band .art-band { margin: 0; }
+.desk-band .art-band img { width: 100%; height: 5.5rem; object-fit: cover; object-position: center 40%; display: block; }
+.desk-root { margin-block-start: .75rem; }
+.desk-card { overflow-wrap: anywhere; }
+.desk-editorial {
+  margin: .5rem 0 1rem;
+  padding: .5rem .75rem;
+  border-inline-start: 4px dashed currentColor;
+  font-size: .95rem;
+}
+.desk-section { margin-block: 1.25rem; }
+.desk-question,
+.desk-quote__text {
+  margin: .5rem 0;
+  padding: .5rem .75rem;
+  border-inline-start: 4px solid currentColor;
+  background: rgba(0, 0, 0, .05);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.desk-question__label { font-weight: 600; }
+.desk-badge {
+  display: inline-block;
+  margin: 0 0 .5rem;
+  padding: .1rem .6rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.desk-finding { font-size: 1.05rem; line-height: 1.55; overflow-wrap: anywhere; }
+.desk-quotes { list-style: none; margin: 0; padding: 0; }
+.desk-quote { margin-block: 1rem; }
+.desk-quote__meta { margin-block: .25rem; }
+.desk-source { margin-block: .75rem; }
+.desk-source__scroll { max-height: 22rem; }
+
+/* The page that holds the source text: a left gutter for the margin tab. The text element is untouched. */
+.fr-page { position: relative; padding-inline-start: 2.5rem; }
+
+/* Margin tab at the cited line: a lit lamp on a tab. Static when motion is reduced. */
+.cue-flag {
+  position: absolute;
+  inset-inline-start: 0;
+  width: 2.25rem;
+  height: 1.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f2b84b;
+  border-radius: 0 .6rem .6rem 0;
+  box-shadow: 0 0 .5rem .1rem rgba(242, 184, 75, .4);
+  pointer-events: none;
+  animation: cue-arrive .5s ease-out both, cue-glow 1.4s ease-out .3s both;
+}
+.cue-flag__lamp { width: 1.25rem; height: 1.25rem; display: block; }
+@keyframes cue-arrive {
+  0% { opacity: 0; transform: translateX(-1.5rem); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+@keyframes cue-glow {
+  0% { box-shadow: 0 0 0 0 rgba(242, 184, 75, 0); }
+  40% { box-shadow: 0 0 1.25rem .5rem rgba(242, 184, 75, .8); }
+  100% { box-shadow: 0 0 .5rem .1rem rgba(242, 184, 75, .4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cue-flag { animation: none; }
+}
+@media (forced-colors: active) {
+  .cue-flag { background: Highlight; border: 2px solid ButtonText; box-shadow: none; }
+}
+
+/* Caption of the margin tab: source, version, position and the way back to the finding. */
+.cue-tab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem .75rem;
+  margin-block: .5rem;
+  padding: .5rem .75rem;
+  border-inline-start: 6px solid #f2b84b;
+  background: rgba(242, 184, 75, .15);
+}
+.cue-tab__lamp { width: 1.25rem; height: 1.25rem; flex: none; }
+.cue-tab__text { margin: 0; flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; font-size: .9rem; }
+.cue-tab__meta { font-size: .85rem; }
+.cue-tab__back { flex: none; }
+
+@media (max-width: 480px) {
+  .fr-page { padding-inline-start: 2rem; }
+  .cue-flag { width: 1.75rem; }
+  .cue-flag__lamp { width: 1rem; height: 1rem; }
+  .desk-band, .desk-band .art-band img { max-height: 4rem; height: 4rem; }
+  .cue-tab__back { width: 100%; }
+}
+
+
+/* ───────────────────────────────────────────────────────────────────────────
+   Entry threshold: full-bleed house scene, asymmetric masthead, one primary action, two "doors".
+   The scene art is a decorative CSS background (files chosen by media query so only one loads; URLs are
+   injected as --threshold-desktop / --threshold-mobile by EntryScreen so they respect the app base path).
+   Text never depends on the art: it sits on a scrim over a solid Night colour and a gradient fallback.
+   Tokens only; --window (gilt) is used for decoration (borders, glow, one button fill), not as text.
+   ─────────────────────────────────────────────────────────────────────────── */
+.entry-screen.entry-screen--threshold {
+  max-width: none;
+  padding: 0;
+  gap: 0;
+  align-items: stretch;
+}
+
+.threshold {
+  position: relative;
+  min-height: 40rem;
+  min-height: min(100svh, 58rem);
+  display: flex;
+  background-color: var(--night);
+  /* scrim (mobile: heavier toward the bottom where the text sits) over art over fallback glow */
+  background-image:
+    linear-gradient(180deg, rgba(10, 9, 16, 0.5) 0%, rgba(10, 9, 16, 0.3) 24%, rgba(10, 9, 16, 0.82) 62%, rgba(10, 9, 16, 0.95) 100%),
+    var(--threshold-mobile),
+    radial-gradient(ellipse at 50% 22%, rgba(231, 195, 90, 0.16), rgba(10, 9, 16, 0) 60%);
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center, 58% top, center;
+  color: var(--bone);
+  isolation: isolate;
+}
+
+@media (min-width: 768px) {
+  .threshold {
+    /* scrim (desktop: heavier on the left where the masthead sits) */
+    background-image:
+      linear-gradient(90deg, rgba(10, 9, 16, 0.9) 0%, rgba(10, 9, 16, 0.68) 38%, rgba(10, 9, 16, 0.12) 72%, rgba(10, 9, 16, 0.05) 100%),
+      linear-gradient(0deg, rgba(10, 9, 16, 0.78) 0%, rgba(10, 9, 16, 0) 38%),
+      var(--threshold-desktop),
+      radial-gradient(ellipse at 72% 40%, rgba(231, 195, 90, 0.16), rgba(10, 9, 16, 0) 60%);
+    background-position: center, center, 72% center, center;
+  }
+}
+
+.threshold__inner {
+  width: 100%;
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: var(--s-3) var(--gutter) var(--s-6);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.threshold__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-4);
+}
+.threshold__saved { color: var(--bone); }
+
+/* Masthead: left-weighted, "Terms" stepped in under "Haunted". */
+.threshold__mast {
+  margin-top: auto;
+  padding-top: var(--s-7);
+  max-width: 48rem;
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+.threshold__kicker {
+  margin: 0;
+  padding-inline-start: var(--s-4);
+  border-inline-start: 2px solid var(--window);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  line-height: var(--lh-label);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--bone);
+  overflow-wrap: anywhere;
+}
+.threshold__word.app-wordmark {
+  margin: 0;
+  font-size: clamp(2.75rem, 14vw, 9rem);
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+  color: var(--paper);
+  text-shadow: 0 2px 24px rgba(10, 9, 16, 0.85);
+  overflow-wrap: anywhere;
+}
+.threshold__word-a,
+.threshold__word-b { display: block; }
+.threshold__word-b { padding-inline-start: 0.7em; }
+.threshold__tagline.app-tagline {
+  margin: var(--s-2) 0 0;
+  max-width: 30ch;
+  padding-inline-start: 2.2em;
+  font-size: var(--fs-body-l);
+  line-height: 1.35;
+  color: var(--bone);
+  text-shadow: 0 1px 12px rgba(10, 9, 16, 0.9);
+}
+
+/* The one primary action. */
+.threshold__cta { margin-top: var(--s-5); display: flex; flex-direction: column; gap: var(--s-3); max-width: 36rem; }
+.threshold__cta-row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.threshold .threshold__go {
+  min-height: 3.5rem;
+  padding: var(--s-2) var(--s-6);
+  font-size: var(--fs-body-l);
+  background-color: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--paper);
+  box-shadow: 0 0 0 1px var(--night), 0 10px 32px rgba(0, 0, 0, 0.55), 0 0 36px rgba(231, 195, 90, 0.28);
+  white-space: normal;
+  max-width: 100%;
+  text-align: center;
+}
+.threshold .threshold__go::after { content: '→'; font-weight: 400; }
+@supports (content: '' / '') { .threshold .threshold__go::after { content: '→' / ''; } }
+.threshold .threshold__go:hover:not(:disabled) { background-color: #fff; border-color: #fff; box-shadow: 0 0 0 1px var(--night), 0 10px 32px rgba(0, 0, 0, 0.55), 0 0 44px rgba(231, 195, 90, 0.45); }
+.threshold .threshold__reconnect { min-height: 3.5rem; background-color: rgba(10, 9, 16, 0.72); color: var(--bone); border-color: var(--bone); white-space: normal; max-width: 100%; }
+.threshold__fine { margin: 0; max-width: 46ch; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--bone); text-shadow: 0 1px 10px rgba(10, 9, 16, 0.9); overflow-wrap: anywhere; }
+
+/* Focus on the scene: ring plus a dark halo so it reads over any part of the art. */
+.threshold :focus-visible {
+  outline: 3px solid var(--bone);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--night);
+}
+.threshold .threshold__go:focus-visible { box-shadow: 0 0 0 6px var(--night); }
+
+/* Doors: local reading and the archived example, integrated with the scene and told apart by accent. */
+.threshold__lower { margin-top: var(--s-6); display: flex; flex-direction: column; gap: var(--s-3); }
+.threshold__doors { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: var(--s-3); }
+.door {
+  min-width: 0;
+  padding: var(--s-4);
+  background: rgba(10, 9, 16, 0.84);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border: 1px solid var(--border-ui);
+  border-top-width: 3px;
+  border-radius: var(--r-2);
+  color: var(--bone);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.door--local { border-top-color: var(--ghost-light); }
+.door--example { border-top-color: var(--window); box-shadow: 0 -6px 28px -10px rgba(231, 195, 90, 0.55); }
+.door__title { margin: 0; font-family: var(--font-display); font-size: 1.5rem; line-height: 1.15; color: var(--paper); overflow-wrap: anywhere; }
+.door__line { margin: 0; font-size: var(--fs-small); line-height: var(--lh-small); color: var(--bone); overflow-wrap: anywhere; }
+.door__tag { margin: 0; font-family: var(--font-mono); font-size: var(--fs-label); line-height: var(--lh-label); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--bone); overflow-wrap: anywhere; }
+.door--example .door__tag { color: var(--window); }
+.door__actions { margin-top: auto; padding-top: var(--s-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
+.door .door__btn { white-space: normal; max-width: 100%; text-align: center; }
+.door--local .door__btn { color: var(--bone); border-color: var(--ghost-light); background: transparent; }
+.door--local .door__btn:hover:not(:disabled) { background: rgba(185, 167, 230, 0.16); border-color: var(--bone); }
+.door--example .door__btn { background-color: var(--window); border-color: var(--window); color: var(--ink); }
+.door--example .door__btn:hover:not(:disabled) { background-color: #F0D27C; border-color: #F0D27C; }
+.door__link { color: var(--bone); font-size: var(--fs-small); font-weight: var(--fw-strong); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; min-height: var(--target); display: inline-flex; align-items: center; }
+.door__link:hover { color: #fff; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .door--example { animation: threshold-glow 7s ease-in-out infinite alternate; }
+}
+@keyframes threshold-glow {
+  from { box-shadow: 0 -6px 22px -10px rgba(231, 195, 90, 0.35); }
+  to { box-shadow: 0 -6px 34px -8px rgba(231, 195, 90, 0.7); }
+}
+
+/* Optional explanation. */
+.threshold__facts { max-width: 52rem; }
+.threshold__facts > summary,
+.threshold-more__details > summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 var(--s-2);
+  font-size: var(--fs-small);
+  font-weight: var(--fw-strong);
+  color: var(--bone);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+.threshold__facts-body { margin-top: var(--s-2); padding: var(--s-4); background: rgba(10, 9, 16, 0.9); border: 1px solid var(--border-ui); border-radius: var(--r-2); font-size: var(--fs-small); line-height: var(--lh-small); overflow-wrap: anywhere; }
+.threshold__facts-title { margin: var(--s-3) 0 var(--s-1); font-size: var(--fs-body); color: var(--paper); }
+.threshold__facts-title:first-child { margin-top: 0; }
+.threshold__facts-body p { margin: 0; max-width: 62ch; }
+
+/* Original single-text reader (collapsed by default when the doorway is shown). */
+.threshold-more {
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: var(--s-5) var(--gutter) var(--s-7);
+}
+.threshold-more__details > summary { font-size: var(--fs-body); }
+.threshold-more__body { display: flex; flex-direction: column; gap: var(--s-5); align-items: stretch; margin-top: var(--s-4); }
+.threshold-more:not(:has(details)) { padding-top: var(--s-6); }
+.threshold-more .entry-card,
+.threshold-more .entry-demo,
+.threshold-more .entry-replay,
+.threshold-more .entry-recon,
+.threshold-more .url-notice { max-width: 100%; }
+.threshold-more__lead { margin: 0; color: var(--text-muted); max-width: var(--measure); overflow-wrap: anywhere; }
+.threshold-more .entry-note { text-align: start; }
+
+@media (min-width: 900px) {
+  .threshold__inner { padding-inline: var(--s-7); padding-bottom: var(--s-7); }
+  .threshold__mast { margin-top: clamp(var(--s-5), 6vh, var(--s-8)); padding-top: 0; }
+  .threshold__lower { margin-top: auto; padding-top: var(--s-6); align-self: flex-end; width: min(100%, 50rem); }
+  .threshold__doors { grid-template-columns: 1fr 1fr; }
+}
+/* Desktop: both doors share the same four rows (title, tag, line, actions) so the buttons sit on one
+   line. Without subgrid support the flex layout above still applies, with actions pinned to the bottom. */
+@media (min-width: 900px) {
+  @supports (grid-template-rows: subgrid) {
+    .threshold__doors { row-gap: 0; }
+    .threshold__doors > .door { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: var(--s-2); align-content: start; }
+    .threshold__doors > .door .door__actions { margin-top: 0; align-self: start; }
+  }
+}
+
+@media (max-width: 360px) {
+  .threshold .threshold__go { padding-inline: var(--s-4); font-size: var(--fs-body); }
+  .threshold__tagline.app-tagline { padding-inline-start: 1em; font-size: var(--fs-body); }
+  .door { padding: var(--s-3); }
+}
+
+@media (forced-colors: active) {
+  .door, .threshold__facts-body { border: 1px solid CanvasText; background: Canvas; }
+  .threshold .threshold__go { border: 2px solid ButtonText; }
+}
+
+/* ── Case-file header and investigation desk: restrained continuity with the threshold ───────────── */
+.example-desk .app-header { border-bottom: 1px solid rgba(231, 195, 90, 0.4); }
+.example-desk .app-header__word { font-family: var(--font-wordmark); letter-spacing: 0.06em; }
+.desk-band { position: relative; }
+.desk-band::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(10, 9, 16, 0.4) 0%, rgba(10, 9, 16, 0) 45%, rgba(10, 9, 16, 0.75) 100%);
+}
+.example-desk .desk-card { border-top: 3px solid var(--window); }
+
+/* Card citation: the source quote shown beside a result's assertion. */
+.ev-cite { margin: 0.35rem 0 0.6rem; }
+.ev-cite__label { margin: 0 0 0.1rem; }
+.ev-cite__quote { margin: 0.15rem 0; overflow-wrap: anywhere; }
+
+/* Reader UX polish: New review header (editorial serif + amber rule), immediate import path, compact on mobile. */
+.review-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  line-height: var(--lh-display-l, 1.1);
+  padding-bottom: 0.4rem;
+  border-bottom: 3px solid var(--window, #B08A3A);
+  display: inline-block;
+}
+.review-header__import { margin-top: 0.5rem; }
+.review-header__import .btn { flex: 1 1 auto; min-width: 0; white-space: normal; }
+@media (max-width: 600px) {
+  .review-header { margin-bottom: 0.5rem; }
+  .review-header > .btn--ghost { min-height: var(--target, 44px); padding-block: 0.25rem; }
+  .review-title { margin: 0.25rem 0; font-size: 1.6rem; }
+  .review-lead { font-size: 0.9rem; margin-top: 0.15rem; }
+  .review-modes { padding: 0.65rem; margin-bottom: 0.5rem; }
+  .review-modes .review-h2 { font-size: 1rem; margin-bottom: 0.25rem; }
+  .review-modes .review-h3 { margin: 0.5rem 0 0.25rem; }
+  .review-modes__grid { gap: var(--s-2); }
+  .review-modes__item .note { margin: 0.2rem 0 0.4rem; font-size: 0.875rem; }
+}

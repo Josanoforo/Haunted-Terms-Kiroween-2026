@@ -1,0 +1,31 @@
+{
+  "name": "haunted-terms",
+  "version": "0.1.0-s1",
+  "description": "Haunted Terms \u2014 a bilingual (Spanish/English) terms-of-service reader. Kiroween 2026 Costume Contest.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:related": "vitest related --run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438",
+    "preact": "11.1.1"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "2.10.6",
+    "@testing-library/jest-dom": "7.0.1",
+    "@testing-library/preact": "3.2.6",
+    "@testing-library/user-event": "14.6.8",
+    "jsdom": "26.1.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "4.1.12"
+  }
+}
