@@ -172,6 +172,10 @@ export interface DirectedResult {
   observations?: { [key: string]: unknown }[];
   verifiedObservationIds?: string[];
   unverifiedObservationIds?: string[];
+  /** Observations whose statement arrived as `claim` and was renamed to `assertion` before the usual source checks. */
+  observationNormalizations?: { id: string; from: 'claim'; to: 'assertion'; reason: 'observation-statement-alias' }[];
+  /** Context reference paths of INPUT interpretations rewritten from the carrier form (same rule as the producing stage). */
+  inputContextRefNormalizations?: import('./interpretation.mjs').ContextRefNormalization[];
   /** SM3 omission/comparison only, when an inventory was supplied: structure-only check of the model's comparison. */
   comparison?: DirectedComparison;
   /** SM3 omission only: whether a blind inventory took part in this comparison. */
@@ -281,3 +285,10 @@ export function reconcileReview(
     challenge: DirectedResult | (Partial<DirectedResult> & { [key: string]: unknown });
   },
 ): Promise<DirectedResult>;
+
+/** Renames an observation's `claim` string to `assertion` when `assertion` is absent; a differing pair is reported, never merged. */
+export function normalizeObservationAliases(
+  observations: unknown,
+  issues: StageIssue[],
+  codePrefix?: string,
+): { observations: unknown; normalizations: { id: string; from: 'claim'; to: 'assertion'; reason: 'observation-statement-alias' }[] };

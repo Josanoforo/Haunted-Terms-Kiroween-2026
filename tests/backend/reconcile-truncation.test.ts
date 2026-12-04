@@ -250,7 +250,7 @@ describe('frozen reconciliation procedure', () => {
     const loaded = await loadProcedure(new URL('../../backend/procedures/reconciliation.v1.json', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))
     expect(loaded.ok).toBe(true)
     expect(loaded.meta.id).toBe('directed-reconciliation')
-    expect(loaded.meta.version).toBe('1.14')
+    expect(loaded.meta.version).toBe('1.15')
     const text = loaded.procedure.instructions
     expect(text).toContain('Compact reply.')
     expect(text).toContain('"carryOver"')

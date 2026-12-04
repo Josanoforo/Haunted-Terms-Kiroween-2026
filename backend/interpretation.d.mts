@@ -30,6 +30,17 @@ export interface InterpretationInput {
   [key: string]: unknown;
 }
 
+export interface ContextRefNormalization {
+  interpretationId: string;
+  scenarioId: string;
+  refIndex: number;
+  /** Carrier-form path as the model wrote it (for example /value/explanation). */
+  from: string;
+  /** Canonical path into the supplied context (for example /explanation). */
+  to: string;
+  reason: 'context-carrier-path';
+}
+
 export interface InterpretationValidationItem {
   /** Position in the received list. */
   index: number;
@@ -39,6 +50,7 @@ export interface InterpretationValidationItem {
   /** Host-detected broken references (claim ids, qualifier relations). */
   unresolvedReferences: { kind: 'claim' | 'qualifier'; ref: string }[];
   sourceDocumentIds: string[];
+  contextRefNormalizations?: ContextRefNormalization[];
 }
 
 export interface InterpretationValidation {
@@ -49,6 +61,8 @@ export interface InterpretationValidation {
   items: InterpretationValidationItem[];
   validIds: string[];
   invalidIds: string[];
+  /** Context reference paths rewritten from the message-carrier form, each only because its exact quote occurs there. */
+  contextRefNormalizations: ContextRefNormalization[];
 }
 
 /** Every evidence entry (span or page evidence) the interpretation carries, with its location. */

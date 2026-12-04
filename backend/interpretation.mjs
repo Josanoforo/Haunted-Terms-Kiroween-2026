@@ -38,7 +38,7 @@
 // optional non-blocking `questions`. Same rule: shape, spans and references only, never truth.
 
 import { resolveEvidence } from './visual-evidence.mjs'
-import { validateApplicability } from './applicability.mjs'
+import { validateApplicability, normalizeContextRefPaths } from './applicability.mjs'
 
 export const INTERPRETATION_SCHEMA = 'ht-interpretation/1'
 export const INTERPRETATION_VALIDATION_SCHEMA = 'ht-interpretation-validation/1'
@@ -202,12 +202,18 @@ export function validateInterpretations(dossier, interpretations, options = {}) 
     items: [],
     validIds: [],
     invalidIds: [],
+    contextRefNormalizations: [],
   }
   if (!Array.isArray(interpretations)) {
     issues.push({ code: 'interpretations-malformed', message: 'interpretations is not an array' })
     return { interpretations: [], validation, issues }
   }
-  const kept = clone(interpretations)
+  // Observed alias: a context path written against the message carrier (/value/...) is rewritten to the
+  // real context path only when the exact quote occurs there. Every rewrite is recorded; the checks below
+  // then run on the canonical form exactly as for any other reference.
+  const norm = normalizeContextRefPaths(interpretations, options.context)
+  const kept = norm.interpretations
+  validation.contextRefNormalizations = norm.normalizations
   const seen = new Set()
   kept.forEach((interp, i) => {
     const hasId = isObject(interp) && nonEmpty(interp.id)
@@ -218,6 +224,7 @@ export function validateInterpretations(dossier, interpretations, options = {}) 
     else seen.add(interp.id)
     for (const is of r.issues) issues.push({ code: is.code, message: `interpretation ${label}: ${is.message}` })
     const ok = r.issues.length === 0
+    const itemNorms = norm.normalizations.filter((n) => n.interpretationId === label)
     validation.items.push({
       index: i,
       id: label,
@@ -225,6 +232,7 @@ export function validateInterpretations(dossier, interpretations, options = {}) 
       issues: r.issues,
       unresolvedReferences: r.unresolved,
       sourceDocumentIds: [...r.sourceIds],
+      ...(itemNorms.length > 0 ? { contextRefNormalizations: itemNorms } : {}),
     })
     ;(ok ? validation.validIds : validation.invalidIds).push(label)
   })

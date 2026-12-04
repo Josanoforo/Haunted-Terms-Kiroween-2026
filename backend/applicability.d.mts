@@ -67,3 +67,11 @@ export function buildApplicabilityRecord(
   interpretations: readonly { [key: string]: unknown }[],
   options?: { context?: unknown },
 ): ApplicabilityRecord;
+
+export const CONTEXT_CARRIER_KEY: 'value';
+/** Canonical context path for a carrier-form reference, or null unless its exact quote occurs at the real location. */
+export function canonicalContextPath(ref: unknown, context: unknown): string | null;
+export function normalizeContextRefPaths(
+  interpretations: unknown,
+  context: unknown,
+): { interpretations: unknown; normalizations: import('./interpretation.mjs').ContextRefNormalization[] };

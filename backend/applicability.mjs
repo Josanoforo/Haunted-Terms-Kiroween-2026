@@ -97,6 +97,64 @@ function contextRefProblem(ref, context) {
   return null
 }
 
+/** The model receives the user's context inside a message carrier `{ kind: 'context', value: <context> }`. */
+export const CONTEXT_CARRIER_KEY = 'value'
+
+/**
+ * Deterministic revalidation of one observed alias: a context reference written against the carrier
+ * (`/value/explanation`) instead of the supplied context (`/explanation`). Returns the canonical path
+ * only when ALL of these hold; otherwise null and the reference is validated (and rejected) as written:
+ *   - the path as written does not resolve in the real context (a real top-level `value` key wins),
+ *   - the path starts with the carrier segment,
+ *   - the remainder resolves in the real context,
+ *   - the reference carries a quote, and that exact quote occurs at the resolved location.
+ * Nothing is invented: the quote is the model's own and is checked against the supplied context here.
+ */
+export function canonicalContextPath(ref, context) {
+  if (!isObject(ref) || typeof ref.path !== 'string' || context === undefined) return null
+  if (!nonEmpty(ref.quote)) return null
+  const lead = `/${CONTEXT_CARRIER_KEY}`
+  if (ref.path !== lead && !ref.path.startsWith(`${lead}/`)) return null
+  if (resolvePointer(context, ref.path).found) return null
+  const stripped = ref.path.slice(lead.length)
+  const r = resolvePointer(context, stripped)
+  if (!r.found) return null
+  if (!leafStrings(r.value).some((s) => s.includes(ref.quote))) return null
+  return stripped
+}
+
+/**
+ * Rewrites carrier-form context reference paths in a COPY of `interpretations` (the input is not
+ * touched). Idempotent: canonical paths pass through. Returns { interpretations, normalizations } with
+ * one record per rewritten reference, so the original wording stays inspectable.
+ */
+export function normalizeContextRefPaths(interpretations, context) {
+  const normalizations = []
+  if (!Array.isArray(interpretations)) return { interpretations, normalizations }
+  const out = structuredClone(interpretations)
+  if (context === undefined) return { interpretations: out, normalizations }
+  out.forEach((interp, i) => {
+    if (!isObject(interp) || !Array.isArray(interp.applicability)) return
+    interp.applicability.forEach((s, j) => {
+      const refs = isObject(s) && isObject(s.context) && Array.isArray(s.context.refs) ? s.context.refs : []
+      refs.forEach((ref, k) => {
+        const to = canonicalContextPath(ref, context)
+        if (to === null) return
+        normalizations.push({
+          interpretationId: nonEmpty(interp.id) ? interp.id : `#${i}`,
+          scenarioId: isObject(s) && nonEmpty(s.id) ? s.id : `#${j}`,
+          refIndex: k,
+          from: ref.path,
+          to,
+          reason: 'context-carrier-path',
+        })
+        ref.path = to
+      })
+    })
+  })
+  return { interpretations: out, normalizations }
+}
+
 /**
  * Structure and reference problems of one interpretation's `applicability` and `questions`.
  * Returns [{ code, message }]. Evidence spans themselves are resolved by the caller together with

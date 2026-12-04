@@ -124,6 +124,35 @@ function spanKey(s) {
   return evidenceKey(s)
 }
 
+/**
+ * Observed alias: an inventory observation that names its statement `claim` instead of `assertion`. In the
+ * observation shape both mean the assertion. Applied only when `assertion` is absent and `claim` is a
+ * non-empty string; the field is renamed on a copy and the rewrite is recorded. When both exist and differ
+ * the observation is left untouched and the disagreement is reported (never silently resolved), and an
+ * unusable `claim` is left for the normal shape check. Evidence is not touched here: the renamed
+ * observation goes through exactly the same source checks as any other.
+ */
+export function normalizeObservationAliases(observations, issues, codePrefix = 'observation-') {
+  const normalizations = []
+  if (!Array.isArray(observations)) return { observations, normalizations }
+  const out = clone(observations).map((o, i) => {
+    if (!isObject(o) || !Object.hasOwn(o, 'claim')) return o
+    const label = typeof o.id === 'string' && o.id !== '' ? o.id : `#${i}`
+    if (Object.hasOwn(o, 'assertion')) {
+      if (typeof o.claim === 'string' && typeof o.assertion === 'string' && o.claim !== o.assertion) {
+        issues.push({ code: `${codePrefix}alias-conflict`, message: `observation ${label}: 'claim' and 'assertion' are both present and differ; neither was chosen` })
+      }
+      return o
+    }
+    if (typeof o.claim !== 'string' || o.claim.trim() === '') return o
+    const renamed = {}
+    for (const [k, v] of Object.entries(o)) renamed[k === 'claim' ? 'assertion' : k] = v
+    normalizations.push({ id: label, from: 'claim', to: 'assertion', reason: 'observation-statement-alias' })
+    return renamed
+  })
+  return { observations: out, normalizations }
+}
+
 function validateClaims(dossier, claims, context, issues, codePrefix = '') {
   if (!Array.isArray(claims)) {
     issues.push({ code: `${codePrefix}claims-malformed`, message: 'claims is not an array' })
@@ -781,6 +810,27 @@ function carriedByReferencePlaces({ history, carry, resolved, out }) {
   }
 }
 
+/**
+ * Compact syntax: a reconciler reply may OMIT `disputes` / `missingPremises` (never null or another type) when its
+ * `carryOver` names the earlier items instead. The omission is accepted only when the matching carryOver field is
+ * well formed and every name in it identifies exactly one earlier item the stage was given (disputes: valid, not
+ * resolved by a sourced resolution). Otherwise the array stays undefined and the ordinary malformed issue is raised.
+ * The host then copies the named items from its own history; anything not named is retained with its usual issue.
+ */
+function omittedArrayAccepted(kind, rawOut, rawCarry, history, validIds, resolved) {
+  if (rawOut[kind] !== undefined || !isObject(rawCarry)) return false
+  const v = rawCarry[kind]
+  if (kind === 'missingPremises') {
+    if (v === true) return true
+    if (!Array.isArray(v) || !v.every((x) => typeof x === 'string' && x !== '')) return false
+    const keys = (history.missingPremises ?? []).filter((p) => (typeof p === 'string' ? p.trim() !== '' : p !== null && p !== undefined)).map(premiseKey)
+    return new Set(v).size === v.length && v.every((k) => keys.filter((x) => x === k).length === 1 && !resolved.has(k))
+  }
+  if (!Array.isArray(v) || !v.every((x) => typeof x === 'string' && x !== '')) return false
+  if (new Set(v).size !== v.length) return false
+  return v.every((id) => (history.disputes ?? []).filter((d) => isObject(d) && d.id === id).length === 1 &&
+    validIds instanceof Set && validIds.has(id) && !resolved.has(id) && (history.disputes.find((d) => d.id === id)).status !== 'resolved')
+}
 function newResult(stage) {
   return {
     status: 'failed',
@@ -980,11 +1030,13 @@ async function runDirected({
     // Compact reply, read BEFORE continuity is validated: what the reconciler carries by reference is part of the
     // final output (the host copies it below), so '@owner' and explicit targets may name those places.
     carry = readCarryOver(out.carryOver, issues)
+    if (omittedArrayAccepted('missingPremises', out, out.carryOver, history, prior.validDisputeIds, resolved)) premises = []
     // Compact dispute references: a bare string in `disputes` that is exactly the id of ONE valid, unresolved
     // dispute the stage was given means "carried unchanged" (same as carryOver.disputes). Anything else stays and
     // is reported by the ordinary dispute validation.
     const compact = normalizeCompactDisputes(out.disputes, history.disputes, prior.validDisputeIds, resolved, carry)
     disputes = compact.disputes
+    if (omittedArrayAccepted('disputes', out, out.carryOver, history, prior.validDisputeIds, resolved)) disputes = []
     if (compact.references.length > 0) result.disputeReferences = compact.references
     const carriedPlaces = carriedByReferencePlaces({ history, carry, resolved, out })
     // K16.2: attributable obligation continuity. Links are the stage's own (model-attributed) statements;
@@ -1150,8 +1202,10 @@ async function runDirected({
   if (shape === 'inventory') {
     // Observations are claim-shaped (assertion + verbatim supporting spans) and validated exactly like
     // claims, but they are kept apart: never merged into, or replaced by, any finding list.
-    const part = validateClaims(dossier, out.observations, context, issues, 'observation-')
+    const aliased = normalizeObservationAliases(out.observations, issues)
+    const part = validateClaims(dossier, aliased.observations, context, issues, 'observation-')
     result.observations = part.claims
+    if (aliased.normalizations.length > 0) result.observationNormalizations = aliased.normalizations
     result.verifiedObservationIds = part.verifiedClaimIds
     result.unverifiedObservationIds = part.unverifiedClaimIds
     result.claimGraph = part.claimGraph
@@ -1523,11 +1577,17 @@ export async function runOmissionReview(a) {
   const stageInputs = [{ name: 'claims', value: clone(input.claims) }]
 
   let interpretations = []
+  let inputNormalizations = []
   if (a.interpretations !== undefined) {
     if (Array.isArray(a.interpretations)) {
       interpretations = pruneInterpretations(clone(a.interpretations), input.withheldIds, cap)
       const known = new Set(input.claims.filter((c) => isObject(c) && typeof c.id === 'string').map((c) => c.id))
-      for (const is of validateInterpretations(a.dossier, interpretations, { knownClaimIds: known, context: a.context }).issues) {
+      // Same normalization as the producing stage (a carrier-form context path becomes the real one when its exact
+      // quote is there), so the model sees, and every later check uses, one canonical form.
+      const chk = validateInterpretations(a.dossier, interpretations, { knownClaimIds: known, context: a.context })
+      interpretations = chk.interpretations
+      inputNormalizations = chk.validation.contextRefNormalizations
+      for (const is of chk.issues) {
         cap.push({ code: `input-${is.code}`, message: is.message })
       }
     } else {
@@ -1570,6 +1630,7 @@ export async function runOmissionReview(a) {
     compare,
   })
   result.blindReview = blind
+  if (inputNormalizations.length > 0) result.inputContextRefNormalizations = inputNormalizations
   if (carried.length > 0) result.obligationInput = summarizeObligationInput(carried)
   return result
 }
@@ -1586,11 +1647,17 @@ export async function runChallengeReview(a) {
   const input = prepareInputClaims(a.dossier, a.claims, a.context)
   const cap = [...input.issues]
   let interpretations = []
+  let inputNormalizations = []
   if (a.interpretations !== undefined) {
     if (Array.isArray(a.interpretations)) {
       interpretations = pruneInterpretations(clone(a.interpretations), input.withheldIds, cap)
       const known = new Set(input.claims.filter((c) => isObject(c) && typeof c.id === 'string').map((c) => c.id))
-      for (const is of validateInterpretations(a.dossier, interpretations, { knownClaimIds: known, context: a.context }).issues) {
+      // Same normalization as the producing stage (a carrier-form context path becomes the real one when its exact
+      // quote is there), so the model sees, and every later check uses, one canonical form.
+      const chk = validateInterpretations(a.dossier, interpretations, { knownClaimIds: known, context: a.context })
+      interpretations = chk.interpretations
+      inputNormalizations = chk.validation.contextRefNormalizations
+      for (const is of chk.issues) {
         cap.push({ code: `input-${is.code}`, message: is.message })
       }
     } else {
@@ -1622,6 +1689,7 @@ export async function runChallengeReview(a) {
     cap,
   })
   if (carried.length > 0) challengeResult.obligationInput = summarizeObligationInput(carried)
+  if (inputNormalizations.length > 0) challengeResult.inputContextRefNormalizations = inputNormalizations
   return challengeResult
 }
 
@@ -1668,11 +1736,17 @@ export async function reconcileReview(a) {
   // SM1: earlier interpretations (optional) are given to the reconciler as DATA next to the claims
   // they refine. Malformed ones are still passed on and still reported; none is silently dropped.
   let earlierInterpretations = []
+  let inputNormalizations = []
   if (a.interpretations !== undefined) {
     if (Array.isArray(a.interpretations)) {
       earlierInterpretations = pruneInterpretations(clone(a.interpretations), input.withheldIds, cap)
       const known = new Set(input.claims.filter((c) => isObject(c) && typeof c.id === 'string').map((c) => c.id))
-      for (const is of validateInterpretations(a.dossier, earlierInterpretations, { knownClaimIds: known, context: a.context }).issues) {
+      // Same normalization as the producing stage (a carrier-form context path becomes the real one when its exact
+      // quote is there), so the model sees, and every later check uses, one canonical form.
+      const chk = validateInterpretations(a.dossier, earlierInterpretations, { knownClaimIds: known, context: a.context })
+      earlierInterpretations = chk.interpretations
+      inputNormalizations = chk.validation.contextRefNormalizations
+      for (const is of chk.issues) {
         cap.push({ code: `input-${is.code}`, message: is.message })
       }
     } else {
@@ -1767,5 +1841,6 @@ export async function reconcileReview(a) {
     result.inputHistory.obligations = ledger
     result.obligationInput = summarizeObligationInput(ledger)
   }
+  if (inputNormalizations.length > 0) result.inputContextRefNormalizations = inputNormalizations
   return result
 }
