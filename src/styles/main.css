@@ -2895,3 +2895,158 @@ img[data-art-state='unavailable'] { visibility: hidden; }
   .local-read__spotlight { forced-color-adjust: none; background: Highlight; color: HighlightText; outline-color: CanvasText; box-shadow: none; }
   .local-read__route ol { border-left-color: CanvasText; }
 }
+
+/* ── House scene: the import/run stage and the topic rooms (presentation only; real state in data-ht-*) ─────── */
+.house-scene,
+.house-rooms {
+  --focus: var(--ghost-light);
+  --text: var(--bone);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-3);
+  background: var(--night);
+  color: var(--bone);
+  min-width: 0;
+  max-width: 100%;
+}
+.house-scene { margin: 0 0 1rem; min-height: 21rem; display: flex; align-items: flex-end; }
+.house-scene__art, .house-rooms__art { position: absolute; inset: 0; z-index: -1; }
+.house-scene__still, .house-rooms__art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; animation: ht-house-fade var(--dur-slow) var(--ease-standard) 1; }
+.house-scene__veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,9,16,.94) 0%, rgba(10,9,16,.78) 42%, rgba(10,9,16,.18) 100%), linear-gradient(0deg, rgba(10,9,16,.9) 0%, rgba(10,9,16,0) 55%); }
+.house-scene__glow { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 74% 62%, rgba(231,195,90,.28), rgba(231,195,90,0) 55%); transition: opacity var(--dur-slow) var(--ease-standard); }
+.house-scene[data-ht-stage='read'] .house-scene__glow { opacity: 1; }
+.house-scene__body { position: relative; width: 100%; max-width: 36rem; padding: 1.5rem 1.5rem 1.5rem; }
+.house-scene__kicker { margin: 0 0 .25rem; font-size: var(--fs-label); letter-spacing: var(--ls-label); text-transform: uppercase; color: var(--window); }
+.house-scene__title { margin: 0 0 .5rem; font-family: var(--font-display); font-size: 2rem; line-height: 1.1; font-weight: 600; color: var(--paper); text-shadow: 0 1px 12px rgba(0,0,0,.8); }
+.house-scene__status { margin: 0 0 .9rem; font-size: 1rem; line-height: 1.5; color: var(--bone); text-shadow: 0 1px 8px rgba(0,0,0,.8); overflow-wrap: anywhere; }
+.house-scene__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.house-scene__actions .btn { flex: 1 1 10rem; }
+.house-scene .btn--secondary { background: rgba(10,9,16,.7); }
+
+.house-rooms { margin: .5rem 0 1rem; }
+.house-rooms__art { opacity: .55; }
+.house-rooms__veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,9,16,.8), rgba(10,9,16,.9)); }
+.house-rooms__body { position: relative; padding: .9rem; }
+.house-rooms__intro { margin: 0 0 .6rem; color: var(--bone); font-size: var(--fs-small); }
+.house-rooms .house-rooms__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .6rem; border: 0; border-radius: 0; overflow: visible; }
+.house-rooms .house-rooms__list li + li { border-top: 0; }
+.house-door__link.local-read__nav-link { position: relative; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .4rem; min-height: 7.5rem; height: 100%; padding: .75rem; color: var(--bone); background: rgba(10,9,16,.82); border: 1.5px solid var(--border-ui); border-radius: var(--r-2); transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard); }
+.house-door__link.local-read__nav-link:hover { border-color: var(--bone); background: rgba(27,24,36,.92); }
+.house-door__frame { display: block; width: 2.1rem; height: 3rem; border: 2px solid var(--bone); border-radius: 999px 999px 2px 2px; padding: 3px; background: var(--ink); }
+.house-door__leaf { display: block; width: 100%; height: 100%; border-radius: 999px 999px 0 0; background: linear-gradient(180deg, #2c2738, #15121c); transition: background var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard); }
+.house-door[data-active='true'] .house-door__link { border-color: var(--window); background: rgba(44,39,56,.92); box-shadow: 0 0 1.25rem rgba(231,195,90,.28); }
+.house-door[data-active='true'] .house-door__frame { border-color: var(--window); }
+.house-door[data-active='true'] .house-door__leaf { background: linear-gradient(180deg, #f6dc8a, #e7c35a 55%, #b08a3a); box-shadow: 0 0 .9rem rgba(231,195,90,.7); }
+.house-door__name { font-weight: 600; font-size: 1rem; line-height: 1.3; }
+.house-door__count { position: absolute; top: .6rem; right: .6rem; }
+.house-door__link .house-door__name { padding-right: 2.5rem; }
+@keyframes ht-house-fade { from { opacity: 0; } }
+
+@media (max-width: 600px) {
+  .house-scene { min-height: 0; display: block; }
+  .house-scene__art { bottom: auto; height: 12rem; }
+  .house-scene__veil { background: linear-gradient(180deg, rgba(10,9,16,.1) 0%, rgba(10,9,16,.7) 70%, var(--night) 100%); }
+  .house-scene__body { padding: 8.5rem 1rem 1rem; max-width: none; }
+  .house-scene__title { font-size: 1.6rem; }
+  .house-scene__actions .btn { flex: 1 1 100%; }
+  .house-rooms .house-rooms__list { grid-template-columns: 1fr; }
+  .house-door__link.local-read__nav-link { flex-direction: row; align-items: center; min-height: 3.5rem; }
+  .house-door__link .house-door__name { padding-right: 0; flex: 1 1 auto; }
+  .house-door__count { position: static; }
+  .house-door__frame { flex: none; width: 1.6rem; height: 2.3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-scene__still, .house-rooms__art img { animation: none; }
+  .house-scene__glow, .house-door__link.local-read__nav-link, .house-door__leaf { transition: none; }
+}
+@media (forced-colors: active) {
+  .house-scene__art, .house-rooms__art { display: none; }
+  .house-scene, .house-rooms, .house-door__link.local-read__nav-link { forced-color-adjust: auto; border-color: CanvasText; background: Canvas; color: CanvasText; }
+  .house-door[data-active='true'] .house-door__link { border-color: Highlight; outline: 2px solid Highlight; }
+  .house-door__leaf, .house-door__frame { background: Canvas; border-color: CanvasText; }
+  .house-door[data-active='true'] .house-door__leaf { background: Highlight; }
+  .house-scene__title, .house-scene__status, .house-scene__kicker, .house-rooms__intro { color: CanvasText; text-shadow: none; }
+}
+
+/* ── House in the findings: arrival header, readable corridor, wood/amber thresholds (reader only) ─────────── */
+.local-read {
+  --wood-1: #4a2c18; --wood-2: #2a1809; --wood-3: #170d06; --amber: #E7C35A; --amber-deep: #C98A1B;
+}
+.local-read__arrival { position: relative; isolation: isolate; overflow: hidden; margin: 0 0 1rem; min-height: 17rem; display: flex; align-items: flex-end; border: 1px solid var(--amber-deep); border-bottom-width: 4px; border-radius: var(--r-3); background: var(--night); color: var(--bone); --focus: var(--ghost-light); --text: var(--bone); box-shadow: inset 0 0 0 3px var(--wood-2), inset 0 0 0 4px rgba(231,195,90,.35), 0 .4rem 1.2rem rgba(23,13,6,.35); }
+.local-read__arrival-art { position: absolute; inset: 0; z-index: -1; }
+.local-read__arrival-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 52%; }
+.local-read__arrival-veil { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,9,16,.9) 0%, rgba(10,9,16,.72) 36%, rgba(10,9,16,.05) 62%, rgba(10,9,16,.05) 100%), linear-gradient(0deg, rgba(10,9,16,.7) 0%, rgba(10,9,16,0) 50%); }
+.local-read__arrival-body { position: relative; width: 100%; max-width: 34rem; padding: 1.5rem; }
+.local-read__arrival .local-read__results-h { margin: 0 0 .4rem; font-family: var(--font-display); font-size: 1.9rem; line-height: 1.1; color: var(--paper); text-shadow: 0 1px 12px rgba(0,0,0,.85); }
+.local-read__arrival .note { color: var(--bone); text-shadow: 0 1px 8px rgba(0,0,0,.85); margin: 0 0 .6rem; }
+.local-read__arrival .local-read__route { margin: 0; }
+.local-read__arrival .local-read__route ol { background: rgba(23,13,6,.82); border-left-color: var(--amber); color: var(--bone); }
+.local-read__arrival .local-read__route strong { color: var(--amber); }
+
+/* Corridor: lighter veil and warm wood cards so the hall is visible behind the doors. */
+.house-rooms__art { opacity: .95; }
+.house-rooms__art img { object-position: 50% 62%; filter: saturate(1.1) brightness(1.1); }
+.house-rooms__veil { background: linear-gradient(180deg, rgba(10,9,16,.55), rgba(10,9,16,.3) 45%, rgba(10,9,16,.62)); }
+.house-rooms__intro { text-shadow: 0 1px 6px rgba(0,0,0,.9); }
+.house-rooms { border-color: var(--amber-deep); box-shadow: inset 0 0 0 3px var(--wood-2), inset 0 0 0 4px rgba(231,195,90,.3); }
+.house-rooms .house-door__link.local-read__nav-link { background: linear-gradient(180deg, rgba(74,44,24,.88), rgba(34,19,9,.92)); border: 2px solid #6b4426; border-top-color: var(--amber-deep); border-radius: 999px 999px var(--r-2) var(--r-2); padding-top: .9rem; box-shadow: inset 0 0 0 2px rgba(10,9,16,.55), 0 .25rem .6rem rgba(0,0,0,.5); }
+.house-rooms .house-door__link.local-read__nav-link:hover { border-color: var(--amber); background: linear-gradient(180deg, rgba(98,60,32,.92), rgba(44,25,12,.94)); transform: translateY(-2px); }
+.house-door__frame { border-color: var(--amber-deep); background: var(--wood-3); }
+.house-door__leaf { background: linear-gradient(180deg, #6b4426, #2a1809); }
+.house-door__link .house-door__name { color: var(--paper); text-shadow: 0 1px 2px #000; }
+.house-door__link .house-door__count { background: rgba(10,9,16,.7); border-color: var(--amber); color: var(--amber); }
+.house-door[data-active='true'] .house-door__link.local-read__nav-link { border-color: var(--amber); box-shadow: inset 0 0 0 2px rgba(10,9,16,.55), 0 0 1.4rem rgba(231,195,90,.45); }
+
+/* Each topic group: a doorframe with a wood lintel and an amber threshold; evidence stays on paper. */
+.local-read details.local-read__group { margin: 0 0 .9rem; border: 3px solid var(--wood-1); border-top-width: 0; border-radius: 0 0 var(--r-2) var(--r-2); background: var(--paper); color: var(--ink); box-shadow: 0 .3rem .8rem rgba(23,13,6,.25), inset 0 -4px 0 var(--amber-deep); overflow: hidden; --focus: var(--accent-paper); }
+.local-read details.local-read__group > summary { list-style: none; display: flex; align-items: center; gap: .6rem; padding: .8rem 1rem; min-height: 3rem; cursor: pointer; color: var(--paper); background: linear-gradient(180deg, var(--wood-1), var(--wood-2)); border-top: 4px solid var(--amber-deep); border-bottom: 2px solid var(--wood-3); box-shadow: inset 0 1px 0 rgba(231,195,90,.35); }
+.local-read details.local-read__group > summary::-webkit-details-marker { display: none; }
+.local-read details.local-read__group > summary::before { content: ''; flex: none; width: 1.1rem; height: 1.6rem; border: 2px solid var(--amber-deep); border-radius: 999px 999px 1px 1px; background: linear-gradient(180deg, #6b4426, #2a1809); }
+.local-read details.local-read__group[open] > summary::before { background: linear-gradient(180deg, #f6dc8a, var(--amber) 55%, #b08a3a); box-shadow: 0 0 .7rem rgba(231,195,90,.7); }
+.local-read details.local-read__group > summary:hover { background: linear-gradient(180deg, #5c3820, #331e0d); }
+.local-read details.local-read__group > summary:focus-visible { outline: 3px solid var(--amber); outline-offset: -3px; }
+.local-read details.local-read__group > summary strong { color: var(--amber); }
+.local-read details.local-read__group > div { padding: .75rem .9rem 1rem; }
+
+/* Expanded evidence card: paper with an amber lantern rail and a wood header strip. */
+.local-read details.local-read__passage { margin: .6rem 0; border: 1px solid var(--line-soft-paper); border-left: 6px solid var(--amber-deep); border-radius: var(--r-2); background: #fffdf8; color: var(--ink); box-shadow: 0 .15rem .4rem rgba(23,13,6,.15); }
+.local-read details.local-read__passage > summary { cursor: pointer; padding: .65rem .85rem; list-style: none; background: linear-gradient(90deg, rgba(74,44,24,.12), rgba(231,195,90,.1)); }
+.local-read details.local-read__passage > summary::-webkit-details-marker { display: none; }
+.local-read details.local-read__passage > summary::before { content: '\25C6'; margin-right: .5rem; color: var(--amber-deep); }
+.local-read details.local-read__passage[open] { border-left-color: var(--wood-1); border-top: 4px solid var(--wood-1); box-shadow: 0 .2rem .7rem rgba(23,13,6,.28), inset 0 0 0 1px rgba(201,138,27,.4); }
+.local-read details.local-read__passage[open] > summary { color: var(--paper); background: linear-gradient(180deg, var(--wood-1), var(--wood-2)); border-bottom: 2px solid var(--amber-deep); }
+.local-read details.local-read__passage[open] > summary::before { content: '\25C7'; color: var(--amber); }
+.local-read details.local-read__passage[open] > summary .review-literal { color: var(--paper); }
+.local-read details.local-read__passage > summary:focus-visible { outline: 3px solid var(--accent-paper); outline-offset: 2px; }
+.local-read details.local-read__passage[open] > summary:focus-visible { outline-color: var(--amber); outline-offset: -3px; }
+.local-read details.local-read__passage > .local-read__body { padding: .75rem .9rem; }
+.local-read details.local-read__passage .local-read__text { background: #fff; color: var(--ink); border-left: 3px solid var(--amber-deep); }
+
+/* Original viewer: a dark wood surround with an amber inner rule around the paper. */
+.local-read [data-ht-local-original], [data-ht-local-original] { border: 0; border-radius: var(--r-3); padding: 1rem; background: linear-gradient(180deg, var(--wood-1), var(--wood-2)); box-shadow: 0 .5rem 1.4rem rgba(23,13,6,.4), inset 0 0 0 2px var(--amber-deep); color: var(--paper); }
+[data-ht-local-original] > p, [data-ht-local-original] > h3 { color: var(--paper); }
+[data-ht-local-original] > p.note { color: var(--bone); }
+[data-ht-local-original] .local-read__route ol { background: rgba(10,9,16,.55); border-left-color: var(--amber); color: var(--bone); }
+[data-ht-local-original] .local-read__route strong { color: var(--amber); }
+[data-ht-local-original] .btn--ghost, [data-ht-local-original] .btn--secondary { background: var(--paper); color: var(--ink); border-color: var(--amber-deep); }
+[data-ht-local-original] .local-read__text[role='region'] { background: var(--paper); color: var(--ink); border: 3px solid var(--amber-deep); outline: 2px solid var(--wood-3); border-radius: var(--r-2); padding: 1rem; box-shadow: inset 0 0 .8rem rgba(74,44,24,.18); --focus: var(--amber); }
+
+@media (max-width: 600px) {
+  .local-read__arrival { min-height: 0; display: block; }
+  .local-read__arrival-art { bottom: auto; height: 9rem; }
+  .local-read__arrival-veil { background: linear-gradient(180deg, rgba(10,9,16,.05), rgba(10,9,16,.75) 80%, var(--night)); }
+  .local-read__arrival-body { padding: 6.5rem 1rem 1rem; max-width: none; }
+  .local-read__arrival .local-read__results-h { font-size: 1.5rem; }
+  [data-ht-local-original] { padding: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-rooms .house-door__link.local-read__nav-link:hover { transform: none; }
+}
+@media (forced-colors: active) {
+  .local-read__arrival-art { display: none; }
+  .local-read__arrival, .local-read details.local-read__group, .local-read details.local-read__passage, [data-ht-local-original] { forced-color-adjust: auto; background: Canvas; color: CanvasText; border-color: CanvasText; box-shadow: none; }
+  .local-read details.local-read__group > summary, .local-read details.local-read__passage[open] > summary { background: Canvas; color: CanvasText; }
+  .local-read details.local-read__group > summary strong, .local-read__arrival .local-read__results-h, [data-ht-local-original] > p, [data-ht-local-original] > h3 { color: CanvasText; text-shadow: none; }
+}

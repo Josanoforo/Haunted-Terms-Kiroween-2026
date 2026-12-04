@@ -364,7 +364,7 @@ export function ReviewFullReader({ envelope, state, lang, onAction, onEvent }: P
   const canStepHits = search.status === 'results' && search.hits.length > 0
 
   return (
-    <div class="fr-room" data-art-role="ht-room-backdrop">
+    <div class="fr-room" data-art-role="ht-room-backdrop" data-rv-lit={targetHere ? 'true' : 'false'}>
     <section
       class="review-card fr-root"
       aria-labelledby="fr-heading"

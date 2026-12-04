@@ -376,8 +376,10 @@ function ObjectionNotice({ objection, claimKey, lang }: { objection: ObjectionVi
 function ClaimCard({ claim, n, lang }: { claim: ClaimView; n: number; lang: Lang }) {
   const quotes = claim.supporting.length + claim.counter.length
   const id = useMemo(() => findingId(claim), [claim])
+  // Presentation hook only: whether this card carries a quote that verified against the retained source.
+  const cited = pickCitation(claimCitationGroups(claim)) !== null
   return (
-    <li class="ev-claim">
+    <li class="ev-claim" data-rv-cited={cited ? 'verified' : 'none'}>
       <FindingPrimary id={id}>
         <h3 class="ev-claim__title">{rt(lang, 'ev.claim.n', { n })}</h3>
         <p class="ev-assertion">{claim.assertion !== null ? claim.assertion : rt(lang, 'ev.claim.noAssertion')}</p>

@@ -19,7 +19,8 @@ import { LocalReadPanel } from './LocalReadPanel'
 import type { LocalSourceView } from './LocalSourceViewer'
 import { ingestFile, ingestText } from '../lib/ingestion'
 import type { Lang, LocaleCatalog } from '../lib/locale'
-import { AppHeader, ArtBand } from './BrandKit'
+import { AppHeader } from './BrandKit'
+import { UploadScene, stageOf } from './HouseScene'
 import { clientErrorMessage, formatObservedTime, ingestMessage, problemMessage, rt, visualMessage } from '../lib/review-locale'
 import { canonicalText } from '../lib/review-client'
 import { pd } from '../lib/private-dossier-locale'
@@ -56,6 +57,31 @@ const HISTORY_FAILURE_KEY = {
   other: 'pd.history.err.other',
   busy: 'pd.history.err.other',
 } as const
+
+/**
+ * Resolves after the browser has had a chance to paint the current state. Uses requestAnimationFrame
+ * followed by a macrotask (so the frame is committed before heavy work). No staged delay: when the tab
+ * is hidden or rAF is missing (tests, background tabs, where rAF never fires) it only yields a macrotask.
+ * A safety timer guards a stalled rAF, e.g. a tab hidden after the call.
+ */
+function nextPaint(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    let done = false
+    const finish = (): void => {
+      if (done) return
+      done = true
+      clearTimeout(guard)
+      resolve()
+    }
+    const macrotask = (): void => {
+      setTimeout(finish, 0)
+    }
+    const guard = setTimeout(finish, 250)
+    const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden'
+    if (hidden || typeof requestAnimationFrame !== 'function') macrotask()
+    else requestAnimationFrame(macrotask)
+  })
+}
 
 interface Props {
   draft: ReviewDraft
@@ -166,6 +192,7 @@ export function DossierInput({
   // signature and the result stops being shown (never a stale read).
   const [localRead, setLocalRead] = useState<{ sig: string; run: number; read: LocalRead; views: LocalSourceView[] } | null>(null)
   const [localBusy, setLocalBusy] = useState(false)
+  const [localError, setLocalError] = useState(false)
   const localRun = useRef(0)
   const includedSig = useMemo(
     () =>
@@ -175,6 +202,7 @@ export function DossierInput({
     [draft.sources],
   )
   const localCurrent = localRead !== null && localRead.sig === includedSig ? localRead : null
+  const sceneStage = stageOf({ includedCount, running: localBusy, hasRead: localRead !== null, current: localCurrent !== null })
 
   // After an explicit successful read (run only changes then), move focus to the new results heading and
   // bring it into view. Typing in the intended-use field remounts the panel but does not change `run`.
@@ -184,8 +212,10 @@ export function DossierInput({
     focusedRun.current = localCurrent.run
     const heading = document.getElementById('local-read-results-heading')
     if (heading === null) return
+    // Focus stays on the heading; the photographic arrival block that contains it is what scrolls into view.
     heading.focus({ preventScroll: true })
-    heading.scrollIntoView?.({ block: 'start' })
+    const arrival = heading.closest('[data-ht-arrival]') ?? heading
+    arrival.scrollIntoView?.({ block: 'start' })
   }, [localCurrent?.run])
 
   async function runLocalRead(): Promise<void> {
@@ -193,8 +223,12 @@ export function DossierInput({
     if (snapshot.length === 0) return
     const sig = includedSig
     const run = ++localRun.current
+    setLocalError(false)
     setLocalBusy(true)
     try {
+      // Let the busy state paint before the synchronous parse starts.
+      await nextPaint()
+      if (run !== localRun.current) return
       const sources: LocalReadSource[] = []
       const views: LocalSourceView[] = []
       for (const s of snapshot) {
@@ -219,6 +253,12 @@ export function DossierInput({
       }
       const read = buildLocalRead(sources)
       if (run === localRun.current) setLocalRead({ sig, run, read, views })
+    } catch {
+      // Local processing failed: show nothing from this or any earlier read, and offer a retry.
+      if (run === localRun.current) {
+        setLocalRead(null)
+        setLocalError(true)
+      }
     } finally {
       if (run === localRun.current) setLocalBusy(false)
     }
@@ -259,11 +299,23 @@ export function DossierInput({
   }
 
   /** Move keyboard focus (and view) to a section heading on this screen. Local only. */
-  function jumpTo(id: string): void {
-    const el = document.getElementById(id)
+  function jumpTo(target: string | HTMLElement | null): void {
+    const el = typeof target === 'string' ? document.getElementById(target) : target
     if (!el) return
     if (typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'start' })
     el.focus()
+  }
+
+  /** "Go to the local read": current results heading, else the scene's Run action, else its first enabled action. */
+  function goToLocalRead(): void {
+    if (localCurrent !== null && document.getElementById('local-read-results-heading') !== null) {
+      jumpTo('local-read-results-heading')
+      return
+    }
+    const action = (name: string): HTMLButtonElement | null =>
+      document.querySelector<HTMLButtonElement>(`.house-scene [data-ht-scene-action="${name}"]`)
+    const target = [action('run'), action('file'), action('paste')].find((b) => b !== null && !b.disabled) ?? null
+    jumpTo(target ?? 'review-local-title')
   }
 
   function setPartyType(v: string): void {
@@ -281,18 +333,36 @@ export function DossierInput({
         </button>
         <h1 class="review-title">{rt(lang, 'input.heading')}</h1>
         <p class="review-lead">{rt(lang, 'input.local')}</p>
-        <div class="review-actions review-header__import">
-          <button type="button" class="btn btn--primary btn--sm" disabled={importing} aria-busy={importing} onClick={() => fileRef.current?.click()}>
-            {rt(lang, 'files.open')}
-          </button>
-          <button type="button" class="btn btn--secondary btn--sm" onClick={() => jumpTo('review-composer-title')}>
-            {rt(lang, 'composer.heading')}
-          </button>
-        </div>
       </header>
 
-      {/* The doorway from the entry screen into the dossier. Decorative; the real step is the text. */}
-      <ArtBand role="entry-door" />
+      {/* The house scene: its still and status come from the real draft and read state only. It holds the
+          file, paste and run actions (the same handlers as below; nothing new is sent or stored). */}
+      <UploadScene
+        stage={sceneStage}
+        sourceCount={draft.sources.length}
+        includedCount={includedCount}
+        characters={draft.sources.filter((s) => s.included).reduce((n, s) => n + s.text.length, 0)}
+        importing={importing}
+        issueCount={draft.issues.length}
+        paragraphs={localCurrent?.read.passageCount}
+        staleText={lr(lang, 'lr.stale')}
+        openFileLabel={rt(lang, 'files.open')}
+        pasteLabel={rt(lang, 'composer.heading')}
+        runLabel={localBusy ? lr(lang, 'lr.running') : localRead !== null ? lr(lang, 'lr.rerun') : lr(lang, 'lr.run')}
+        runDisabled={includedCount === 0 || importing || localBusy}
+        onOpenFile={() => fileRef.current?.click()}
+        onPaste={() => jumpTo('review-composer-title')}
+        onRun={() => void runLocalRead()}
+      />
+
+      {localError && (
+        <p class="note" role="alert" data-ht-local-error="">
+          {lr(lang, 'lr.error')}{' '}
+          <button type="button" class="btn btn--secondary btn--sm" disabled={localBusy} onClick={() => void runLocalRead()}>
+            {lr(lang, 'lr.retry')}
+          </button>
+        </p>
+      )}
 
       {/* Two ways to read, told apart before anything else: local (sends nothing) vs model (sends). */}
       <section class="review-card paper-card on-paper review-modes" aria-labelledby="review-modes-title">
@@ -302,7 +372,7 @@ export function DossierInput({
           <div class="review-modes__item">
             <h3 class="review-h3">{rt(lang, 'mode.local.title')}</h3>
             <p class="note">{rt(lang, 'mode.local.body')}</p>
-            <button type="button" class="btn btn--secondary btn--sm" onClick={() => jumpTo('review-local-title')}>
+            <button type="button" class="btn btn--secondary btn--sm" onClick={goToLocalRead}>
               {rt(lang, 'mode.local.jump')}
             </button>
           </div>
@@ -630,16 +700,6 @@ export function DossierInput({
         <p class="note">{privateMode ? pd(lang, 'pd.usage') : rt(lang, 'lr2.usage')}</p>
         {includedCount === 0 && <p id="review-local-none" class="note">{lr(lang, 'lr.none')}</p>}
         {draft.composerText.trim() !== '' && <p class="note" role="note">{rt(lang, 'lr2.pending')}</p>}
-        <button
-          type="button"
-          class="btn btn--secondary"
-          disabled={includedCount === 0 || importing || localBusy}
-          aria-busy={localBusy}
-          aria-describedby={includedCount === 0 ? 'review-local-none' : undefined}
-          onClick={() => void runLocalRead()}
-        >
-          {localBusy ? lr(lang, 'lr.running') : localRead !== null ? lr(lang, 'lr.rerun') : lr(lang, 'lr.run')}
-        </button>
         {localRead !== null && localCurrent === null && <p class="note" role="note">{lr(lang, 'lr.stale')}</p>}
         {localCurrent !== null && (
           <LocalReadPanel

@@ -19,6 +19,8 @@ import type { Lang, LocaleCatalog } from '../lib/locale'
 import { AppHeader, StateFrame } from './BrandKit'
 import { ReviewEvidence, SourceNavContext, OriginalNavContext, stageName, type OriginalNav, type SourceNav } from './ReviewEvidence'
 import { ReviewFullReader } from './ReviewFullReader'
+import { ReviewStatusPanel, reviewPanelKind } from './ReviewStatusPanel'
+import '../styles/review-atmosphere.css'
 import { ReviewOriginalViewer } from './ReviewOriginalViewer'
 import { ReviewSourceOriginal } from './ReviewSourceOriginal'
 import { ReviewSemantic } from './ReviewSemantic'
@@ -543,7 +545,17 @@ export function ReviewJobScreen({
           <ExposureStatusContext.Provider value={exposure.status}>
           <div ref={contentRef} class="review-content" hidden={reader !== null || origView !== null}>
           {stateLine !== null && (
-            <p class={`review-state-line${schedulerActive && stoppedKey === null ? ' review-state-line--active' : ''}`} role="status">{stateLine}</p>
+            <ReviewStatusPanel
+              kind={reviewPanelKind({
+                jobState: job.state,
+                runningNow: schedulerActive && stoppedKey === null && !retained,
+                hasResults,
+                retained: Boolean(retained),
+              })}
+              stateText={stateLabel(lang, job.state)}
+              line={stateLine}
+              label={rt(lang, 'job.state')}
+            />
           )}
           <nav class="review-pagenav" aria-label={rt(lang, 'job.nav.label')}>
             <ul class="review-pagenav__list">

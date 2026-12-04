@@ -26,6 +26,11 @@ const M = {
   'lr.run': { es: 'Hacer lectura local', en: 'Run local read' },
   'lr.rerun': { es: 'Rehacer lectura local', en: 'Redo local read' },
   'lr.running': { es: 'Leyendo…', en: 'Reading…' },
+  'lr.error': {
+    es: 'La lectura local no se pudo completar en este navegador. No se muestra ningún resultado y no se envió nada. Inténtalo de nuevo.',
+    en: 'The local read could not be completed in this browser. No result is shown and nothing was sent. Try again.',
+  },
+  'lr.retry': { es: 'Reintentar lectura local', en: 'Retry local read' },
   'lr.none': { es: 'Incluye al menos una fuente para hacer la lectura local.', en: 'Include at least one source to run the local read.' },
   'lr.stale': {
     es: 'El borrador cambió desde la última lectura local, así que ese resultado se ocultó. Vuelve a hacer la lectura local para ver el borrador actual.',

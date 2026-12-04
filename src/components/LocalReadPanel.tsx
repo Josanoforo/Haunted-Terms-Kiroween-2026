@@ -17,6 +17,8 @@ import { orderByPurpose, priorityPassages, renewalInterest } from '../lib/local-
 import { findLocalRelations } from '../lib/local-relations'
 import { findLocalWindows } from '../lib/local-window'
 import { LocalReadCoverage } from './LocalReadCoverage'
+import { TopicRooms } from './HouseScene'
+import { assetUrl } from '../lib/asset-url'
 import { RelationsPanel } from './RelationsPanel'
 import { LocalAmendmentsPanel } from './LocalAmendmentsPanel'
 import { WindowsPanel } from './WindowsPanel'
@@ -325,6 +327,12 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
         />
       )}
       <div hidden={view !== null && viewSource !== undefined}>
+      <header class="local-read__arrival" data-ht-arrival="">
+        <div class="local-read__arrival-art" aria-hidden="true">
+          <img src={assetUrl('assets/house/lit.webp')} width={1280} height={720} alt="" decoding="async" draggable={false} />
+          <span class="local-read__arrival-veil" />
+        </div>
+        <div class="local-read__arrival-body">
       <h3 id="local-read-results-heading" class="review-h3 local-read__results-h" tabIndex={-1}>{lr(lang, 'lr.results.heading')}</h3>
       <p class="note">
         {lr(lang, 'lr.current', { docs: read.documents.length, n: read.passageCount.toLocaleString(numberLocale) })}
@@ -340,32 +348,18 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
           </li>
         </ol>
       </nav>
+        </div>
+      </header>
 
       <h3 id="local-read-topics-heading" class="review-h3">{lr(lang, 'lr.groups.heading')}</h3>
-      <nav class="local-read__nav" aria-label={lr(lang, 'lr.nav.label')}>
-        <p class="form-hint">{visibleGroups.length > 0 ? lr(lang, 'lr.nav.intro') : lr(lang, 'lr.nav.none')}</p>
-        <ul class="local-read__nav-list">
-          {visibleGroups.map((g) => {
-            const count = g.passages.length.toLocaleString(numberLocale)
-            return (
-              <li key={g.topic}>
-                <a
-                  class="local-read__nav-link"
-                  href={`#local-read-group-${g.topic}`}
-                  aria-label={`${topicLabel(lang, g.topic)}, ${lr(lang, 'lr.group.count', { n: count })}`}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    goto(g.topic)
-                  }}
-                >
-                  <span class="local-read__nav-name">{topicLabel(lang, g.topic)}</span>
-                  <span class="local-read__nav-count" aria-hidden="true">{count}</span>
-                </a>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
+      <TopicRooms
+        doors={visibleGroups.map((g) => ({ topic: g.topic, label: topicLabel(lang, g.topic), count: g.passages.length, open: open[g.topic] === true }))}
+        navLabel={lr(lang, 'lr.nav.label')}
+        intro={visibleGroups.length > 0 ? lr(lang, 'lr.nav.intro') : lr(lang, 'lr.nav.none')}
+        countLabel={(n) => lr(lang, 'lr.group.count', { n })}
+        numberLocale={numberLocale}
+        onGo={goto}
+      />
 
       {focusPassage !== null && (
         <section class="local-read__focus" aria-labelledby="local-read-focus-h" style="min-width:0;max-width:100%">
