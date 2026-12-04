@@ -311,15 +311,25 @@ export function buildOutputIndex({ claims, disputes, premises, interpretations }
 /** Compact `to` value: "the place this obligation came from". */
 export const OWNER_TOKEN = '@owner'
 
+/**
+ * Resolve '@owner' by stable identity only. Returns { target } (exactly one grounded place), { ambiguous }
+ * (several different places in the output could be the owner: the host never picks one) or { target: null }
+ * (no origin names a place that exists in this output). Origin kinds are checked against the matching
+ * namespace, so a claim id never resolves a dispute and vice versa.
+ */
 function ownerTarget(item, idx) {
-  if (!item) return null
-  if (item.kind === 'missing-premise' && idx.targets.has(premiseKey(item.original))) return premiseKey(item.original)
+  if (!item) return { target: null }
+  if (item.kind === 'missing-premise' && idx.targets.has(premiseKey(item.original))) return { target: premiseKey(item.original) }
+  const found = new Set()
   for (const o of item.origins ?? []) {
     if (!o || o.ownerId === undefined) continue
-    if (o.partId !== undefined && idx.targets.has(`${o.ownerId}#${o.partId}`)) return `${o.ownerId}#${o.partId}`
-    if (idx.targets.has(o.ownerId)) return o.ownerId
+    if (o.ownerKind === 'interpretation' && o.partId !== undefined && idx.targets.has(`${o.ownerId}#${o.partId}`)) found.add(`${o.ownerId}#${o.partId}`)
+    else if (o.ownerKind === 'claim' && idx.claimsById.has(o.ownerId)) found.add(o.ownerId)
+    else if (o.ownerKind === 'dispute' && idx.disputeIds.has(o.ownerId)) found.add(o.ownerId)
+    else if (o.ownerKind === 'interpretation' && idx.interpById.has(o.ownerId)) found.add(o.ownerId)
   }
-  return null
+  if (found.size > 1) return { ambiguous: [...found] }
+  return { target: found.size === 1 ? [...found][0] : null }
 }
 
 /**
@@ -366,12 +376,16 @@ export function createContinuityTracker({ stage, inputs, rawLinks, outputIndex, 
       // dispute or exact premise text), resolved by identity only and only if that place exists in this output.
       to = to.flatMap((t) => {
         if (t !== OWNER_TOKEN) return [t]
-        const target = from === undefined ? null : ownerTarget(byRef.get(from), outputIndex)
-        if (target === null) {
+        const r = from === undefined ? { target: null } : ownerTarget(byRef.get(from), outputIndex)
+        if (r.ambiguous) {
+          bad('continuity-owner-ambiguous', `to "${OWNER_TOKEN}" is ambiguous: the obligation came from several places that are all in this stage's output (${r.ambiguous.map((x) => clip(x, 60)).join(', ')}); name one explicitly`)
+          return []
+        }
+        if (r.target === null) {
           bad('continuity-target-unknown', `to "${OWNER_TOKEN}" names no place: the obligation's owner is not in this stage's output`)
           return []
         }
-        return [target]
+        return [r.target]
       })
       to = [...new Set(to)]
       for (const t of to) if (!outputIndex.targets.has(t)) bad('continuity-target-unknown', `to "${clip(t, 120)}" names nothing in this stage's output`)

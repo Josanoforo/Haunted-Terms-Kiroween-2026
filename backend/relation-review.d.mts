@@ -10,6 +10,9 @@ export const RELATION_POLICY_ID: 'ht-relations/2';
 /** Name of the typed stage_input the provider receives. */
 export const RELATION_INPUT_NAME: 'relation_candidates';
 export const RELATION_PROCEDURE_PATH: string;
+export const RELATION_REPAIR_POLICY_ID: 'ht-relation-repair/1';
+/** Name of the typed stage_input carrying the single correction feedback. */
+export const RELATION_REPAIR_INPUT_NAME: 'relation_repair';
 export const RELATION_KINDS: readonly ['exception', 'limitation', 'different-scope', 'unrelated', 'uncertain'];
 export const SCOPE_VERDICTS: readonly ['same', 'different', 'unclear'];
 
@@ -209,6 +212,18 @@ export interface RelationReviewResult {
   visualEvidence?: VisualEvidenceRecord;
   /** Citations the host completed or expanded from compact references (see evidence-refs.mjs). */
   evidenceReferences?: import('./evidence-refs.mjs').EvidenceReferenceRecord;
+  /** Present only when the one bounded correction request was made: why, what the first reply failed, and the outcome. */
+  relationRepair?: {
+    policy: 'ht-relation-repair/1';
+    attempted: true;
+    outcome: 'repaired' | 'still-invalid' | 'not-repaired' | 'failed';
+    reason?: string;
+    trigger: string[];
+    calls?: number;
+    initial: { issues: StageIssue[]; issueCount: number; relationCoverage: { state: string; unaccounted: string[]; unverifiedLinks: unknown[] }; relations: { id: string | null; kind: string | null; structure: string; presentation: string; candidates: string[]; conflictsWith?: (string | null)[] }[] };
+    request: { address: string[]; kept: (string | null)[]; settled: number };
+    evidenceReferences?: import('./evidence-refs.mjs').EvidenceReferenceRecord;
+  };
   truncated: boolean;
   toolRounds: number;
   providerCalls: number;
@@ -226,6 +241,8 @@ export function runRelationReview(args: {
   maxToolRounds?: number;
   signal?: AbortSignal;
   input: RelationStageInput;
+  /** Default true. false disables the single correction request. */
+  allowRepair?: boolean;
 }): Promise<RelationReviewResult>;
 
 export type { Proposition };

@@ -165,7 +165,8 @@ describe('relation stage', () => {
     ...extra,
   })
   const refs = (candidateId: string) => ({ rule: [{ ref: cand(candidateId).ruleRef }], counterpart: [{ ref: candidateId }] })
-  const run = (output: unknown) => runRelationReview({ dossier, input, provider: (async () => ({ kind: 'final', output })) as never }) as Promise<any>
+  // These cases check the first-reply validation; the single correction has its own file (relation-repair.test.ts).
+  const run = (output: unknown) => runRelationReview({ dossier, input, allowRepair: false, provider: (async () => ({ kind: 'final', output })) as never }) as Promise<any>
 
   it('has candidates to judge and tells the model how to account for them', () => {
     expect(ids.length).toBeGreaterThan(1)

@@ -2135,7 +2135,9 @@ export async function createReviewEngine(options = {}) {
         const relationExtra = { relationInput: work.record, relationState: 'evaluated' };
         try {
           const stage = await runStage(env, (provider) =>
-            runRelationReview({ ...env.common, provider, procedurePath: env.pathOf('relations'), input: work.input }),
+            // The single structural correction may only use the real (guarded, budgeted) provider; the local replay of
+            // an unconfirmed payload (salvageUnknownPayload) never asks for one.
+            runRelationReview({ ...env.common, provider, procedurePath: env.pathOf('relations'), input: work.input, allowRepair: provider === env.common.provider }),
           );
           return finish({ task, role: 'relations', stage, env, engineIssues: env.procedureIssues(stage, 'relations'), extra: relationExtra });
         } catch (e) {

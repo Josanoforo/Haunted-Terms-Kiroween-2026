@@ -714,6 +714,73 @@ function readCarryOver(raw, issues) {
   return out
 }
 
+/** True when a discharge decision is a link that names `target` itself (so it cannot retire the target). */
+function linksTo(decision, target) {
+  return !!decision && decision.via === 'link' && Array.isArray(decision.link?.to) && decision.link.to.includes(target)
+}
+
+/**
+ * Compact dispute references. A model may write a bare string where a dispute object belongs, meaning "the
+ * dispute I was given with this id, unchanged". The host honors that only by exact identity: the string must be
+ * the id of exactly one supplied dispute that passed input validation, is not closed and has no sourced
+ * resolution. A honored reference is recorded (`disputeReferences`, model-attributed, structure-only) and added
+ * to `carry.disputes`, so the existing host copy (marked retainedFromInput and carriedByReference, spans
+ * re-validated) applies. A string that is anything else stays in the list and is reported as invalid.
+ */
+function normalizeCompactDisputes(raw, historyDisputes, validIds, resolved, carry) {
+  if (!Array.isArray(raw)) return { disputes: raw, references: [] }
+  const kept = []
+  const references = []
+  const seen = new Map()
+  raw.forEach((d, i) => {
+    if (typeof d !== 'string') return void kept.push(d)
+    const matches = (historyDisputes ?? []).filter((x) => isObject(x) && x.id === d)
+    const honored = d !== '' && matches.length === 1 && matches[0].status !== 'resolved' && !resolved.has(d) && validIds instanceof Set && validIds.has(d)
+    if (!honored) return void kept.push(d)
+    if (seen.has(d)) {
+      seen.get(d).inputIndexes.push(i)
+      return
+    }
+    carry.disputes.add(d)
+    const rec = {
+      id: d,
+      inputIndexes: [i],
+      mappedTo: 'carryOver.disputes',
+      attribution: { producer: 'model' },
+      verification: { structure: 'valid', checked: ['exact-id-of-one-valid-supplied-dispute'], semantic: 'not-evaluated' },
+    }
+    seen.set(d, rec)
+    references.push(rec)
+  })
+  return { disputes: kept, references }
+}
+
+/**
+ * The places the host will copy from the earlier input because the reconciler carried them by reference (and no
+ * sourced resolution retires them, and the output does not already hold them). They are part of the final
+ * output, so continuity may name them.
+ */
+function carriedByReferencePlaces({ history, carry, resolved, out }) {
+  const idsOf = (list) => new Set((Array.isArray(list) ? list : []).filter(isObject).map((x) => x.id))
+  const present = (p) => (typeof p === 'string' ? p.trim() !== '' : p !== null && p !== undefined)
+  const haveClaims = idsOf(out.claims)
+  const haveDisputes = idsOf(out.disputes)
+  const haveInterp = idsOf(out.interpretations)
+  const havePremises = new Set((Array.isArray(out.missingPremises) ? out.missingPremises : []).filter(present).map(premiseKey))
+  const pick = (list, set, have) =>
+    (list ?? []).filter((x) => isObject(x) && typeof x.id === 'string' && set.has(x.id) && !have.has(x.id) && !resolved.has(x.id))
+  return {
+    claims: pick(history.claims, carry.claims, haveClaims),
+    disputes: pick(history.disputes, carry.disputes, haveDisputes).filter((d) => d.status !== 'resolved'),
+    interpretations: pick(history.interpretations, carry.interpretations, haveInterp),
+    premises: (history.missingPremises ?? []).filter((p) => {
+      if (!present(p)) return false
+      const key = premiseKey(p)
+      return !havePremises.has(key) && !resolved.has(key) && (carry.allPremises || carry.premiseKeys.has(key))
+    }),
+  }
+}
+
 function newResult(stage) {
   return {
     status: 'failed',
@@ -910,6 +977,16 @@ async function runDirected({
     const resolved = sourcedResolutions(dossier, out.resolutions, issues)
     resolvedTargets = resolved
     const history = prior.history
+    // Compact reply, read BEFORE continuity is validated: what the reconciler carries by reference is part of the
+    // final output (the host copies it below), so '@owner' and explicit targets may name those places.
+    carry = readCarryOver(out.carryOver, issues)
+    // Compact dispute references: a bare string in `disputes` that is exactly the id of ONE valid, unresolved
+    // dispute the stage was given means "carried unchanged" (same as carryOver.disputes). Anything else stays and
+    // is reported by the ordinary dispute validation.
+    const compact = normalizeCompactDisputes(out.disputes, history.disputes, prior.validDisputeIds, resolved, carry)
+    disputes = compact.disputes
+    if (compact.references.length > 0) result.disputeReferences = compact.references
+    const carriedPlaces = carriedByReferencePlaces({ history, carry, resolved, out })
     // K16.2: attributable obligation continuity. Links are the stage's own (model-attributed) statements;
     // the host checks only that referenced items exist and spans resolve. Obligations with no valid link
     // or sourced resolution are retained below, as before.
@@ -917,14 +994,17 @@ async function runDirected({
       stage,
       inputs: prior.obligations ?? [],
       rawLinks: out.continuity,
-      outputIndex: buildOutputIndex({ claims: out.claims, disputes: out.disputes, premises: out.missingPremises, interpretations: out.interpretations }),
+      outputIndex: buildOutputIndex({
+        claims: [...(Array.isArray(out.claims) ? out.claims : []), ...carriedPlaces.claims],
+        disputes: [...(Array.isArray(disputes) ? disputes : []), ...carriedPlaces.disputes],
+        premises: [...(Array.isArray(out.missingPremises) ? out.missingPremises : []), ...carriedPlaces.premises],
+        interpretations: [...(Array.isArray(out.interpretations) ? out.interpretations : []), ...carriedPlaces.interpretations],
+      }),
       resolved,
       checkEvidence: (spans, label, into, code) => checkSpans(dossier, spans, label, into, code),
       issues,
     })
-    // Compact reply: what the reconciler declared it stands behind unchanged (see readCarryOver). Only what
-    // the host actually copies from the earlier input is recorded in `carried`.
-    carry = readCarryOver(out.carryOver, issues)
+    // Only what the host actually copies from the earlier input is recorded in `carried`.
     for (const [kind, set] of [['claims', carry.claims], ['disputes', carry.disputes], ['interpretations', carry.interpretations]]) {
       for (const id of set) {
         const pool = kind === 'claims' ? history.claims : kind === 'disputes' ? history.disputes : history.interpretations
@@ -975,8 +1055,11 @@ async function runDirected({
         const dref = refOf('dispute', disputeIdentity(d))
         const out_d = byId.get(d.id)
         if (!out_d) {
-          if (!tracker.discharge(dref, [d.id])) {
-            if (carry.disputes.has(d.id) && !resolved.has(d.id)) {
+          const dis = tracker.discharge(dref, [d.id])
+          const carriedRef = carry.disputes.has(d.id) && !resolved.has(d.id)
+          // A link whose target is this very dispute (e.g. "@owner") does not retire it: it is carried by reference.
+          if (!dis || (carriedRef && linksTo(dis, d.id))) {
+            if (carriedRef) {
               disputes.push({ ...clone(d), retainedFromInput: true, carriedByReference: true })
               carried.disputes.push(d.id)
               continue
@@ -1018,8 +1101,10 @@ async function runDirected({
         const key = premiseKey(p)
         if (have.has(key)) continue
         const pref = refOf('missing-premise', premiseIdentity(p))
-        if (tracker.discharge(pref, [key])) continue
-        if (!resolved.has(key) && (carry.allPremises || carry.premiseKeys.has(key))) {
+        const pdis = tracker.discharge(pref, [key])
+        const premiseCarried = !resolved.has(key) && (carry.allPremises || carry.premiseKeys.has(key))
+        if (pdis && !(premiseCarried && linksTo(pdis, key))) continue
+        if (premiseCarried) {
           premises.push(clone(p))
           have.add(key)
           carried.missingPremises.push(key)
@@ -1551,7 +1636,14 @@ export async function reconcileReview(a) {
   const chDisputes = Array.isArray(ch.disputes) ? clone(ch.disputes) : []
   const chPremises = Array.isArray(ch.missingPremises) ? clone(ch.missingPremises) : []
   const known = new Set(input.claims.filter((c) => isObject(c) && typeof c.id === 'string').map((c) => c.id))
-  validateDisputes(a.dossier, chDisputes, known, cap, 'input-', new Set(idsOf(a.interpretations)))
+  const inputDisputeCheck = validateDisputes(a.dossier, chDisputes, known, cap, 'input-', new Set(idsOf(a.interpretations)))
+  // Compact references may name only a supplied dispute that passed this check and whose id is unique.
+  const idCounts = new Map()
+  for (const d of chDisputes) if (isObject(d) && typeof d.id === 'string') idCounts.set(d.id, (idCounts.get(d.id) ?? 0) + 1)
+  const unverifiedInput = new Set(inputDisputeCheck.unverifiedDisputeIds)
+  const validDisputeIds = new Set(
+    chDisputes.filter((d) => isObject(d) && typeof d.id === 'string' && d.id !== '' && idCounts.get(d.id) === 1 && !unverifiedInput.has(d.id)).map((d) => d.id),
+  )
   if (ch.status !== 'complete') {
     cap.push({ code: 'challenge-not-complete', message: `challenge status is "${String(ch.status)}"; reconciliation cannot be complete` })
   }
@@ -1646,6 +1738,7 @@ export async function reconcileReview(a) {
     prior: {
       history: { claims: input.claims, disputes: chDisputes, missingPremises: premises, interpretations: earlierInterpretations },
       obligations: ledger,
+      validDisputeIds,
       inheritedAssessments,
       challengeProvenance: {
         status: ch.status ?? null,

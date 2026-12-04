@@ -102,6 +102,8 @@ export interface DirectedResult {
   unverifiedDisputeIds: string[];
   /** Disputes whose target is an interpretation (identity checked only); the dispute itself is unchanged. */
   disputeTargets?: { disputeId: string; kind: 'interpretation'; id: string; via: 'claimId' | 'interpretationId' }[];
+  /** Reconcile only: bare-string dispute ids honored by exact identity as carried-by-reference (model-attributed, structure only). */
+  disputeReferences?: { id: string; inputIndexes: number[]; mappedTo: 'carryOver.disputes'; attribution: { producer: 'model' }; verification: { structure: 'valid'; checked: string[]; semantic: 'not-evaluated' } }[];
   /** Citations the host completed or expanded from compact references (see evidence-refs.mjs). */
   evidenceReferences?: import('./evidence-refs.mjs').EvidenceReferenceRecord;
   /** Present only when every claim validated through the claim graph. */

@@ -609,13 +609,147 @@ export function validateRelations(dossier, out, supplied, stageIssues) {
   return result;
 }
 
+// ── one bounded correction of a structurally invalid reply ───────────────────
+//
+// A reply that ends normally (a `final` output, not truncated) but fails ONLY the host's accounting and consistency
+// checks (a candidate named but not cited, a candidate neither judged nor skipped, two verdicts over the same two
+// passages, a malformed candidate list or duplicate id) gets exactly ONE correction request. Never for a transport
+// error, an unknown outcome, a truncated or non-`end_turn` stop, a cancellation, a refused budget, an unknown
+// citation or any other class of problem, and never for a valid reply.
+//
+// The request carries the same procedure (the engine's pre-dispatch guard still verifies it), the same sources and
+// the same `relation_candidates`, plus one small `relation_repair` DATA input: the exact affected ids and pairs, the
+// allowed rule and counterpart references of each affected candidate, and the ids the first reply already settled.
+// Relations of the first reply that are structurally valid and uncontested are KEPT verbatim by the host; the reply
+// replaces only the rest. The merged ledger is validated again with exactly the same checks; the correction never
+// relaxes them. The model's own verdict, uncertainty or reasoned skip is required for every affected candidate. The
+// host adds nothing and drops a contradiction only by retaining it in `relationRepair.initial`.
+
+export const RELATION_REPAIR_POLICY_ID = 'ht-relation-repair/1';
+/** Name of the typed stage_input that carries the correction feedback (DATA). */
+export const RELATION_REPAIR_INPUT_NAME = 'relation_repair';
+const REPAIR_TRIGGERS = new Set([
+  'relation-candidates-unaccounted',
+  'relation-candidate-not-consumed',
+  'relation-conflict',
+  'relation-unknown-candidate',
+  'relation-candidates-malformed',
+  'relation-id-duplicate',
+  'relation-id-missing',
+  'relations-malformed',
+  'relation-coverage-malformed',
+]);
+const REPAIR_COMPANIONS = new Set(['relation-proposition-evidence-unlinked']);
+const MAX_RECORDED_ISSUES = 50;
+
+const unknownAttempt = (a) => {
+  const m = isObject(a) && isObject(a.metadata) ? a.metadata : {};
+  return m.outcomeKnown === false || m.outcome === 'unknown' || (isObject(m.retention) && m.retention.bookingSaved === false);
+};
+const issueRow = (i) => ({ code: i.code, message: String(i.message ?? '').slice(0, 300) });
+
+/** Why this reply may not be corrected (null = it may). Pure. */
+function repairBlocked({ stage, issues, signal }) {
+  if (signal?.aborted) return 'cancelled';
+  if (stage.truncated === true) return 'truncated';
+  const attempts = Array.isArray(stage.providerAttempts) ? stage.providerAttempts : [];
+  if (attempts.some(unknownAttempt)) return 'outcome-unknown';
+  const last = attempts[attempts.length - 1];
+  const m = isObject(last) && isObject(last.metadata) ? last.metadata : {};
+  if (m.truncated === true || (typeof m.stopReason === 'string' && m.stopReason !== 'end_turn')) return 'not-end-turn';
+  if (issues.length === 0) return 'valid';
+  if (!issues.every((i) => REPAIR_TRIGGERS.has(i.code) || REPAIR_COMPANIONS.has(i.code))) return 'not-structural';
+  if (!issues.some((i) => REPAIR_TRIGGERS.has(i.code))) return 'not-structural';
+  return null;
+}
+
+/** What to keep from the first reply and what to ask about, from the host's own validation. Pure. */
+function planRepair({ v, issues, input }) {
+  const items = v.relationValidation.items;
+  const idCount = new Map();
+  for (const it of items) if (it.id !== null) idCount.set(it.id, (idCount.get(it.id) ?? 0) + 1);
+  const kept = items.filter((it) => it.structure === 'valid' && it.issues.length === 0 && it.id !== null && idCount.get(it.id) === 1);
+  const keptIdx = new Set(kept.map((it) => it.index));
+  const dropped = items.filter((it) => !keptIdx.has(it.index));
+  const settledByRelation = new Set(kept.flatMap((it) => it.judgedCandidateIds));
+  const cov = v.relationCoverage;
+  const order = input.candidates.map((c) => c.candidateId);
+  const want = new Set([...cov.unaccounted, ...cov.unverifiedLinks.map((u) => u.candidateId), ...dropped.flatMap((it) => it.namedCandidateIds)]);
+  const address = order.filter((c) => want.has(c) && !settledByRelation.has(c));
+  const ruleRefOf = new Map(input.candidates.map((c) => [c.candidateId, c.ruleRef]));
+  const conflicts = [];
+  const seenGroup = new Set();
+  for (const it of items) {
+    if (it.conflictsWith === undefined) continue;
+    const ids = [it.id, ...it.conflictsWith].map(String).sort();
+    const key = ids.join('|');
+    if (seenGroup.has(key)) continue;
+    seenGroup.add(key);
+    const members = items.filter((x) => ids.includes(String(x.id)) && x.conflictsWith !== undefined);
+    conflicts.push({ relations: ids, kinds: members.map((x) => x.kind), candidates: [...new Set(members.flatMap((x) => x.namedCandidateIds))] });
+  }
+  const main = new Set(['relation-candidates-unaccounted', 'relation-candidate-not-consumed', 'relation-conflict', 'relation-proposition-evidence-unlinked']);
+  const other = issues.filter((i) => !main.has(i.code)).slice(0, 10).map(issueRow);
+  const keptSkips = cov.skipped.map((s) => s.candidateId);
+  const feedback = {
+    policy: RELATION_REPAIR_POLICY_ID,
+    problems: {
+      unaccounted: cov.unaccounted,
+      notConsumed: cov.unverifiedLinks.map((u) => ({ relation: u.relationId, candidate: u.candidateId, counterpart: u.counterpart, rule: u.rule })),
+      conflicts,
+      other,
+    },
+    // [candidateId, ruleRef]: cite the candidate as {"ref": candidateId} and the rule as {"ref": ruleRef}.
+    address: address.map((c) => [c, ruleRefOf.get(c) ?? null]),
+    settled: [...new Set([...settledByRelation, ...keptSkips.filter((c) => !address.includes(c))])],
+    usedRelationIds: kept.map((it) => it.id),
+    needsNewRelation: address.length === 0 && conflicts.length > 0,
+  };
+  return { feedback, kept, dropped, keptIdx, address, conflicts };
+}
+
+const namedIds = (rels) => rels.flatMap((r) => (isObject(r) && Array.isArray(r.candidateIds) ? r.candidateIds.filter((c) => typeof c === 'string') : []));
+
+/** Merge the first reply's kept relations with the correction; returns the output to validate and the merge issues. */
+function mergeRepair({ firstOut, plan, replyOut, v }) {
+  const issues = [];
+  const reply = isObject(replyOut) ? replyOut : {};
+  if (reply.relations !== undefined && !Array.isArray(reply.relations)) issues.push({ code: 'relations-malformed', message: 'correction: relations is not an array' });
+  if (reply.coverage !== undefined && !isObject(reply.coverage)) issues.push({ code: 'relation-coverage-malformed', message: 'correction: coverage is not an object' });
+  const newRels = Array.isArray(reply.relations) ? reply.relations : [];
+  const keptRels = plan.kept.map((it) => v.relations[it.index]);
+  const replySkips = isObject(reply.coverage) && Array.isArray(reply.coverage.skipped) ? reply.coverage.skipped : [];
+  const skippedIds = (list) =>
+    list.flatMap((s) => (isObject(s) ? (typeof s.candidateId === 'string' ? [s.candidateId] : Array.isArray(s.candidateIds) ? s.candidateIds.filter((x) => typeof x === 'string') : []) : []));
+  const replyNamed = new Set([...namedIds(newRels), ...skippedIds(replySkips)]);
+  // First-reply skips stay, except for a candidate the correction now addresses (one place per candidate).
+  const keptSkips = v.relationCoverage.skipped.filter((s) => !replyNamed.has(s.candidateId));
+  const settledByKept = new Set(plan.kept.flatMap((it) => it.judgedCandidateIds));
+  const doubled = [...new Set(namedIds(newRels).filter((c) => settledByKept.has(c)))];
+  if (doubled.length > 0) issues.push({ code: 'relation-repair-double-counted', message: `the correction names ${doubled.slice(0, 10).join(', ')}, already judged by a relation of the first reply that was kept` });
+  const missed = plan.address.filter((c) => !replyNamed.has(c));
+  if (missed.length > 0) issues.push({ code: 'relation-repair-not-addressed', message: `the correction does not address ${missed.length} affected candidate(s): ${missed.slice(0, 10).join(', ')}` });
+  if (plan.feedback.needsNewRelation && newRels.length === 0) issues.push({ code: 'relation-repair-conflict-unresolved', message: 'the correction gives no relation for the conflicting relations that were set aside' });
+  const firstSkipped = isObject(firstOut.coverage) ? firstOut.coverage : {};
+  const merged = {
+    ...firstOut,
+    ...Object.fromEntries(Object.entries(reply).filter(([k]) => !['relations', 'coverage', 'missingPremises'].includes(k))),
+    relations: [...keptRels, ...newRels],
+    coverage: { ...firstSkipped, skipped: [...keptSkips, ...replySkips] },
+  };
+  const mp = [...(Array.isArray(firstOut.missingPremises) ? firstOut.missingPremises : []), ...(Array.isArray(reply.missingPremises) ? reply.missingPremises : [])];
+  if (mp.length > 0 || firstOut.missingPremises !== undefined || reply.missingPremises !== undefined) merged.missingPremises = mp;
+  return { merged, issues };
+}
+
 // ── the stage ───────────────────────────────────────────────────────────────
 
 /**
  * @param {{dossier:object, context?:unknown, procedurePath?:string, provider:Function, maxToolRounds?:number,
- *          signal?:AbortSignal, input:object}} args  `input` is the typed `relation_candidates` value from prepareRelationWork.
+ *          signal?:AbortSignal, input:object, allowRepair?:boolean}} args  `input` is the typed `relation_candidates` value from prepareRelationWork.
+ *          `allowRepair: false` disables the single correction request (the engine sets it for local replays).
  */
-export async function runRelationReview({ dossier, context, procedurePath = RELATION_PROCEDURE_PATH, provider, maxToolRounds, signal, input }) {
+export async function runRelationReview({ dossier, context, procedurePath = RELATION_PROCEDURE_PATH, provider, maxToolRounds, signal, input, allowRepair = true }) {
   const result = {
     status: 'failed',
     stage: RELATION_STAGE,
@@ -664,13 +798,96 @@ export async function runRelationReview({ dossier, context, procedurePath = RELA
     result.status = stage.status;
     return result;
   }
-  const normalized = normalizeEvidenceRefs(dossier, stage.final, { catalog: buildEvidenceCatalog(input) });
-  const out = normalized.output;
+  const catalog = buildEvidenceCatalog(input);
+  const normalized = normalizeEvidenceRefs(dossier, stage.final, { catalog });
+  let out = normalized.output;
   const issues = result.issues;
   if (normalized.record !== null) result.evidenceReferences = normalized.record;
   issues.push(...normalized.issues);
   if (stage.truncated) issues.push({ code: 'truncated', message: 'provider output was truncated; later parts may not have been read' });
-  const v = validateRelations(dossier, out, { propositions: input.propositions, candidates: input.candidates }, issues);
+  const supplied = { propositions: input.propositions, candidates: input.candidates };
+  let v = validateRelations(dossier, out, supplied, issues);
+
+  // One bounded correction for a known structural failure of a normally ended reply.
+  const blocked = allowRepair ? repairBlocked({ stage, issues, signal }) : 'disabled';
+  if (blocked === null) {
+    const firstIssues = issues.map(issueRow);
+    const plan = planRepair({ v, issues, input });
+    const record = {
+      policy: RELATION_REPAIR_POLICY_ID,
+      attempted: true,
+      outcome: 'not-repaired',
+      trigger: [...new Set(issues.map((i) => i.code))],
+      initial: {
+        issues: firstIssues.slice(0, MAX_RECORDED_ISSUES),
+        issueCount: firstIssues.length,
+        relationCoverage: { state: v.relationCoverage.state, unaccounted: v.relationCoverage.unaccounted, unverifiedLinks: v.relationCoverage.unverifiedLinks },
+        relations: v.relationValidation.items.map((it) => ({
+          id: it.id,
+          kind: it.kind,
+          structure: it.structure,
+          presentation: it.presentation,
+          candidates: it.namedCandidateIds,
+          ...(it.conflictsWith !== undefined ? { conflictsWith: it.conflictsWith } : {}),
+        })),
+      },
+      request: { address: plan.address, kept: plan.kept.map((it) => it.id), settled: plan.feedback.settled.length },
+    };
+    result.relationRepair = record;
+    const firstCalls = stage.providerCalls;
+    const rstage = await runReviewStage({
+      ...args,
+      maxToolRounds: 0,
+      stageInputs: [...args.stageInputs, { name: RELATION_REPAIR_INPUT_NAME, value: plan.feedback }],
+    });
+    // Aggregate every paid attempt of both requests; renumber the second request's attempts after the first's.
+    result.providerCalls = firstCalls + rstage.providerCalls;
+    result.toolRounds += rstage.toolRounds;
+    result.toolTranscript = [...result.toolTranscript, ...rstage.transcript];
+    if (rstage.providerAttempts) {
+      result.providerAttempts = [...(result.providerAttempts ?? []), ...rstage.providerAttempts.map((a) => ({ ...a, attempt: a.attempt + firstCalls }))];
+    }
+    record.calls = rstage.providerCalls;
+    const providerError = rstage.issues.some((i) => i.code === 'provider-error');
+    const lastMeta = rstage.providerAttempts?.[rstage.providerAttempts.length - 1]?.metadata;
+    if (providerError && (lastMeta?.outcomeKnown !== true || signal?.aborted)) {
+      // Dispatched with an unknown outcome (or cancelled in flight): never retried, never turned into a result.
+      record.outcome = 'failed';
+      record.reason = 'provider-error';
+      result.status = 'failed';
+      result.issues = rstage.issues.map((i) => ({ ...i }));
+      result.error = rstage.error;
+      fillFrom(result, v, out);
+      return result;
+    }
+    if (rstage.status !== 'final' || rstage.truncated === true) {
+      record.outcome = 'not-repaired';
+      record.reason = rstage.status !== 'final' ? rstage.issues.map((i) => i.code).filter(Boolean)[0] ?? rstage.status : 'truncated';
+    } else {
+      const rnorm = normalizeEvidenceRefs(dossier, rstage.final, { catalog });
+      if (rnorm.record !== null) record.evidenceReferences = rnorm.record;
+      const { merged, issues: mergeIssues } = mergeRepair({ firstOut: out, plan, replyOut: rnorm.output, v });
+      const second = [...rnorm.issues, ...mergeIssues];
+      const v2 = validateRelations(dossier, merged, supplied, second);
+      const judged = new Set(v2.relationCoverage.judged);
+      const both = v2.relationCoverage.skipped.map((s) => s.candidateId).filter((c) => judged.has(c));
+      if (both.length > 0) second.push({ code: 'relation-repair-judged-and-skipped', message: `candidate(s) both judged and skipped: ${[...new Set(both)].slice(0, 10).join(', ')}` });
+      issues.length = 0;
+      issues.push(...second);
+      v = v2;
+      out = merged;
+      record.outcome = issues.length === 0 ? 'repaired' : 'still-invalid';
+    }
+  }
+  fillFrom(result, v, out);
+  attachVisualEvidence(dossier, result, { relations: result.relations, missingPremises: result.missingPremises, extra: result.extra }, issues);
+  result.status = issues.length === 0 ? 'complete' : 'partial';
+  return result;
+}
+
+/** Copy the validated reply into the result. */
+function fillFrom(result, v, out) {
+  const issues = result.issues;
   result.relations = v.relations;
   result.relationValidation = v.relationValidation;
   result.relationCoverage = v.relationCoverage;
@@ -678,11 +895,9 @@ export async function runRelationReview({ dossier, context, procedurePath = RELA
     if (Array.isArray(out.missingPremises)) result.missingPremises = clone(out.missingPremises);
     else issues.push({ code: 'missing-premises-malformed', message: 'missingPremises is not an array' });
   }
+  result.extra = {};
   for (const [k, val] of Object.entries(out)) {
     if (!['relations', 'coverage', 'missingPremises'].includes(k)) result.extra[k] = clone(val);
   }
   if (isObject(out.coverage)) result.extra.coverage = clone(out.coverage);
-  attachVisualEvidence(dossier, result, { relations: result.relations, missingPremises: result.missingPremises, extra: result.extra }, issues);
-  result.status = issues.length === 0 ? 'complete' : 'partial';
-  return result;
 }
