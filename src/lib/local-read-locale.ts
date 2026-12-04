@@ -71,6 +71,14 @@ const M = {
     en: 'Order based on your words ({purposes}): topics and paragraphs that mention that idea are shown first. It reflects what you wrote as intended use, not a contractual finding or a conclusion about what it means. No paragraph was removed or changed; only the order differs.',
   },
 
+  'lr.results.heading': { es: 'Resultados de la lectura local', en: 'Local read results' },
+  'lr.nav.label': { es: 'Temas de esta lectura', en: 'Topics in this read' },
+  'lr.nav.intro': {
+    es: 'Temas con párrafos. Elige uno para abrirlo e ir a él.',
+    en: 'Topics with paragraphs. Choose one to open it and go to it.',
+  },
+  'lr.nav.none': { es: 'Ningún párrafo tiene palabras de ningún tema.', en: 'No paragraph has words of any topic.' },
+  'lr.supporting.heading': { es: 'Fuentes, cobertura y relaciones', en: 'Sources, coverage and relationships' },
   'lr.groups.heading': { es: 'Temas', en: 'Topics' },
   'lr.groups.openAll': { es: 'Abrir todos los temas', en: 'Open all topics' },
   'lr.groups.closeAll': { es: 'Cerrar todos los temas', en: 'Close all topics' },

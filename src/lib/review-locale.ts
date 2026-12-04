@@ -411,6 +411,31 @@ const M = {
     en: 'You can export the report with what is available.',
   },
   'job.stopMonitoring': { es: 'Dejar de seguir en esta pantalla', en: 'Stop following on this screen' },
+  'job.nav.label': { es: 'En esta página', en: 'On this page' },
+  'job.nav.state': { es: 'Estado del trabajo', en: 'Job state' },
+  'job.nav.semantic': { es: 'Interpretaciones y juicio del modelo', en: 'Interpretations and model judgment' },
+  'job.nav.questions': { es: 'Puntos abiertos', en: 'Open points' },
+  'job.nav.compare': { es: 'Comparación con la revisión anterior', en: 'Comparison with the earlier review' },
+  'job.line.processing': {
+    es: 'En proceso: el servidor sigue trabajando en esta revisión. No hay resultados todavía.',
+    en: 'Processing: the server is still working on this review. No results yet.',
+  },
+  'job.line.processingPartial': {
+    es: 'En proceso: el servidor sigue trabajando en esta revisión. Los resultados de abajo son parciales y pueden cambiar.',
+    en: 'Processing: the server is still working on this review. The results below are partial and may change.',
+  },
+  'job.line.completed': {
+    es: 'Terminada: el procesamiento acabó. Los resultados de abajo son lo que la revisión retuvo.',
+    en: 'Finished: processing is complete. The results below are what the review retained.',
+  },
+  'job.line.idle': {
+    es: 'Sin procesar: ningún proceso del servidor la ejecuta ahora (estado: {state}).',
+    en: 'Not processing: no server process is running it now (state: {state}).',
+  },
+  'job.line.idleResults': {
+    es: 'Los resultados de abajo son lo que se retuvo hasta ahora.',
+    en: 'The results below are what was retained so far.',
+  },
   'job.working': { es: 'Trabajando…', en: 'Working…' },
   'job.monitoring': { es: 'Siguiendo el avance en el servidor (consultas de solo lectura).', en: 'Following progress on the server (read-only polling).' },
   'job.notMonitoring': { es: 'Esta pantalla no está siguiendo el avance. Actualiza para ver el estado actual.', en: 'This screen is not following progress. Refresh to see the current state.' },

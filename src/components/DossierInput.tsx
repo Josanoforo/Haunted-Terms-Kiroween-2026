@@ -176,6 +176,18 @@ export function DossierInput({
   )
   const localCurrent = localRead !== null && localRead.sig === includedSig ? localRead : null
 
+  // After an explicit successful read (run only changes then), move focus to the new results heading and
+  // bring it into view. Typing in the intended-use field remounts the panel but does not change `run`.
+  const focusedRun = useRef(0)
+  useEffect(() => {
+    if (localCurrent === null || localCurrent.run === focusedRun.current) return
+    focusedRun.current = localCurrent.run
+    const heading = document.getElementById('local-read-results-heading')
+    if (heading === null) return
+    heading.focus({ preventScroll: true })
+    heading.scrollIntoView?.({ block: 'start' })
+  }, [localCurrent?.run])
+
   async function runLocalRead(): Promise<void> {
     const snapshot = draft.sources.filter((s) => s.included)
     if (snapshot.length === 0) return

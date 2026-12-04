@@ -267,8 +267,14 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
   const setAll = (value: boolean): void => setOpen(Object.fromEntries(read.groups.map((g) => [g.topic, value])))
   const goto = (topic: string): void => {
     setOpen((o) => ({ ...o, [topic]: true }))
-    // Move the reader to the group once it is open.
-    setTimeout(() => document.getElementById(`local-read-group-${topic}`)?.scrollIntoView?.({ block: 'start' }), 0)
+    // Once the group is open, move keyboard focus to its summary and bring it into view. Scrolling follows
+    // the page's scroll-behavior, which is instant under prefers-reduced-motion.
+    setTimeout(() => {
+      const el = document.getElementById(`local-read-group-${topic}`)
+      if (el === null) return
+      el.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true })
+      el.scrollIntoView?.({ block: 'start' })
+    }, 0)
   }
   // Computed from this exact read only; the parent stops rendering the panel when the draft changes.
   const relations = useMemo(() => findLocalRelations(read.passages), [read])
@@ -310,29 +316,36 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
         />
       )}
       <div hidden={view !== null && viewSource !== undefined}>
+      <h3 id="local-read-results-heading" class="review-h3 local-read__results-h" tabIndex={-1}>{lr(lang, 'lr.results.heading')}</h3>
       <p class="note">
         {lr(lang, 'lr.current', { docs: read.documents.length, n: read.passageCount.toLocaleString(numberLocale) })}
       </p>
 
-      <h3 class="review-h3">{lr(lang, 'lr.docs.heading')}</h3>
-      <ul class="review-list" style="overflow-wrap:anywhere">
-        {read.documents.map((d) => (
-          <li key={d.id}>
-            <span class="review-literal">{d.title}</span> · {versionText(lang, d)} ·{' '}
-            {d.empty
-              ? lr(lang, 'lr.docs.empty')
-              : lr(lang, 'lr.docs.item', { paragraphs: d.paragraphs, withTopic: d.withTopic, unclassified: d.unclassified })}
-            {d.wholeSource ? ` ${lr(lang, 'lr.docs.whole')}` : ''}
-          </li>
-        ))}
-      </ul>
-
-      <LocalReadCoverage
-        read={read}
-        lang={lang}
-        numberLocale={numberLocale}
-        renderPassage={(p, topic) => <Passage p={p} group={topic} lang={lang} numberLocale={numberLocale} />}
-      />
+      <h3 id="local-read-topics-heading" class="review-h3">{lr(lang, 'lr.groups.heading')}</h3>
+      <nav class="local-read__nav" aria-label={lr(lang, 'lr.nav.label')}>
+        <p class="form-hint">{visibleGroups.length > 0 ? lr(lang, 'lr.nav.intro') : lr(lang, 'lr.nav.none')}</p>
+        <ul class="local-read__nav-list">
+          {visibleGroups.map((g) => {
+            const count = g.passages.length.toLocaleString(numberLocale)
+            return (
+              <li key={g.topic}>
+                <a
+                  class="local-read__nav-link"
+                  href={`#local-read-group-${g.topic}`}
+                  aria-label={`${topicLabel(lang, g.topic)}, ${lr(lang, 'lr.group.count', { n: count })}`}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    goto(g.topic)
+                  }}
+                >
+                  <span class="local-read__nav-name">{topicLabel(lang, g.topic)}</span>
+                  <span class="local-read__nav-count" aria-hidden="true">{count}</span>
+                </a>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
 
       {focusPassage !== null && (
         <section class="local-read__focus" aria-labelledby="local-read-focus-h" style="min-width:0;max-width:100%">
@@ -370,37 +383,7 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
         </section>
       )}
 
-      <StartSchedulePanel read={read} lang={lang} numberLocale={numberLocale} />
-      <StartEndDutiesPanel read={read} lang={lang} numberLocale={numberLocale} />
-
-      <RelationsPanel relations={relations} lang={lang} numberLocale={numberLocale} />
-      <LocalAmendmentsPanel read={read} lang={lang} numberLocale={numberLocale} />
-      <WindowsPanel windows={windows} lang={lang} numberLocale={numberLocale} />
-      <LocalExceptionPanel read={read} lang={lang} intent={intent} numberLocale={numberLocale} />
-
-      <h3 class="review-h3">{lr(lang, 'lr.groups.heading')}</h3>
       {!noteShownInFocus && purposeNote}
-      <nav aria-label={lr(lang, 'lr.groups.heading')}>
-        <ul class="review-list">
-          {ordering.groups.map((g) => (
-            <li key={g.topic}>
-              {g.passages.length > 0 ? (
-                <button
-                  type="button"
-                  class="btn btn--ghost btn--sm"
-                  aria-label={`${lr(lang, 'lr.group.goto')}: ${topicLabel(lang, g.topic)}`}
-                  onClick={() => goto(g.topic)}
-                >
-                  {topicLabel(lang, g.topic)}
-                </button>
-              ) : (
-                <span>{topicLabel(lang, g.topic)}</span>
-              )}{' '}
-              ({lr(lang, 'lr.group.count', { n: g.passages.length.toLocaleString(numberLocale) })})
-            </li>
-          ))}
-        </ul>
-      </nav>
       {visibleGroups.length > 1 && (
         <div class="review-actions">
           <button type="button" class="btn btn--secondary btn--sm" onClick={() => setAll(true)}>{lr(lang, 'lr.groups.openAll')}</button>
@@ -434,6 +417,36 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
       ))}
 
       <ClockCompare read={read} lang={lang} numberLocale={numberLocale} />
+
+      <h3 class="review-h3">{lr(lang, 'lr.supporting.heading')}</h3>
+      <h3 class="review-h3">{lr(lang, 'lr.docs.heading')}</h3>
+      <ul class="review-list" style="overflow-wrap:anywhere">
+        {read.documents.map((d) => (
+          <li key={d.id}>
+            <span class="review-literal">{d.title}</span> · {versionText(lang, d)} ·{' '}
+            {d.empty
+              ? lr(lang, 'lr.docs.empty')
+              : lr(lang, 'lr.docs.item', { paragraphs: d.paragraphs, withTopic: d.withTopic, unclassified: d.unclassified })}
+            {d.wholeSource ? ` ${lr(lang, 'lr.docs.whole')}` : ''}
+          </li>
+        ))}
+      </ul>
+
+      <LocalReadCoverage
+        read={read}
+        lang={lang}
+        numberLocale={numberLocale}
+        renderPassage={(p, topic) => <Passage p={p} group={topic} lang={lang} numberLocale={numberLocale} />}
+      />
+
+      <StartSchedulePanel read={read} lang={lang} numberLocale={numberLocale} />
+      <StartEndDutiesPanel read={read} lang={lang} numberLocale={numberLocale} />
+
+      <RelationsPanel relations={relations} lang={lang} numberLocale={numberLocale} />
+      <LocalAmendmentsPanel read={read} lang={lang} numberLocale={numberLocale} />
+      <WindowsPanel windows={windows} lang={lang} numberLocale={numberLocale} />
+      <LocalExceptionPanel read={read} lang={lang} intent={intent} numberLocale={numberLocale} />
+
       </div>
     </div>
     </LocalOriginalContext.Provider>

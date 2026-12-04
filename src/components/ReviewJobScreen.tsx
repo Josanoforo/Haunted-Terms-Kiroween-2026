@@ -419,6 +419,37 @@ export function ReviewJobScreen({
       </Fragment>
     ) : null
 
+  // Presentation only: says what the job is doing now, separate from the results already retained. It
+  // never states a percentage or a stage that the job record does not carry.
+  const hasResults = usefulClaimCount > 0 || semanticContent
+  const stateLine: string | null =
+    job === null
+      ? null
+      : schedulerActive && stoppedKey === null
+        ? rt(lang, hasResults ? 'job.line.processingPartial' : 'job.line.processing')
+        : job.state === 'completed'
+          ? rt(lang, 'job.line.completed')
+          : `${rt(lang, 'job.line.idle', { state: stateLabel(lang, job.state) })}${hasResults ? ` ${rt(lang, 'job.line.idleResults')}` : ''}`
+  const jumpTo = (id: string) => (e: Event): void => {
+    e.preventDefault()
+    const el = document.getElementById(id)
+    if (el === null) return
+    el.focus({ preventScroll: true })
+    el.scrollIntoView?.({ block: 'start' })
+  }
+  const pageLinks: Array<[string, string]> =
+    job === null
+      ? []
+      : [
+          [retained ? 'ret-banner-title' : 'review-controls-title', rt(lang, 'job.nav.state')],
+          ['ev-heading', rt(lang, 'ev.heading')],
+          ...(showSemantic ? ([['sem-heading', rt(lang, 'job.nav.semantic')]] as Array<[string, string]>) : []),
+          ...(rev !== null && rev.showQuestions ? ([['rev-q-heading', rt(lang, 'job.nav.questions')]] as Array<[string, string]>) : []),
+          ...(rev !== null && rev.showComparison ? ([['rev-cmp-heading', rt(lang, 'job.nav.compare')]] as Array<[string, string]>) : []),
+          ['review-sources-title', rt(lang, 'src.heading')],
+          ['review-prov-title', rt(lang, 'prov.heading')],
+        ]
+
   return (
     <main class="review-screen" aria-label={rt(lang, 'job.aria')} ref={mainRef} tabIndex={-1}>
       <AppHeader onHome={retained ? retained.onBack : onHome} />
@@ -511,10 +542,22 @@ export function ReviewJobScreen({
           <ExposureRegistryContext.Provider value={exposure.registry}>
           <ExposureStatusContext.Provider value={exposure.status}>
           <div ref={contentRef} class="review-content" hidden={reader !== null || origView !== null}>
+          {stateLine !== null && (
+            <p class={`review-state-line${schedulerActive && stoppedKey === null ? ' review-state-line--active' : ''}`} role="status">{stateLine}</p>
+          )}
+          <nav class="review-pagenav" aria-label={rt(lang, 'job.nav.label')}>
+            <ul class="review-pagenav__list">
+              {pageLinks.map(([id, label]) => (
+                <li key={id}>
+                  <a class="btn btn--ghost btn--sm" href={`#${id}`} onClick={jumpTo(id)}>{label}</a>
+                </li>
+              ))}
+            </ul>
+          </nav>
           {/* Retained (offline) banner */}
           {retained && (
             <section class="review-card paper-card on-paper ret-banner" aria-labelledby="ret-banner-title">
-              <h2 id="ret-banner-title" class="review-h2">{rt(lang, 'job.state')}: {stateLabel(lang, job.state)}</h2>
+              <h2 id="ret-banner-title" class="review-h2" tabIndex={-1}>{rt(lang, 'job.state')}: {stateLabel(lang, job.state)}</h2>
               <p>{rt(lang, 'ret.banner', { time: formatObservedTime(lang, retained.record.savedAt) })}</p>
               <p>{rt(lang, 'ret.observed', { state: stateLabel(lang, job.state), rev: job.revision })}</p>
               <p class="note">{rt(lang, 'ret.tense')}</p>
@@ -569,7 +612,7 @@ export function ReviewJobScreen({
           {!retained && (
           <Fragment>
           <section class="review-card paper-card on-paper" aria-labelledby="review-controls-title">
-            <h2 id="review-controls-title" class="review-h2">
+            <h2 id="review-controls-title" class="review-h2" tabIndex={-1}>
               {rt(lang, 'job.state')}: {stateLabel(lang, job.state)}
             </h2>
             <p class="note">{schedulerActive ? rt(lang, 'job.schedulerActive') : rt(lang, 'job.schedulerIdle')}</p>
@@ -789,7 +832,7 @@ export function ReviewJobScreen({
 
           {/* Technical details and provenance (secondary, collapsed) */}
           <section class="review-card paper-card on-paper" aria-labelledby="review-prov-title">
-            <h2 id="review-prov-title" class="review-h2">{rt(lang, 'prov.heading')}</h2>
+            <h2 id="review-prov-title" class="review-h2" tabIndex={-1}>{rt(lang, 'prov.heading')}</h2>
             <details class="ev-more ev-prov">
               <summary>{rt(lang, 'prov.heading')}</summary>
               <p class="note">{rt(lang, 'prov.intro')}</p>
