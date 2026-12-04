@@ -28,3 +28,6 @@ main:focus{outline:none}.hero-index,.card-number{display:none}
 
 .resident figcaption .resident-story { margin-top: .65rem; font-size: 1rem; line-height: 1.5; color: var(--paper); }
 @media (max-width: 600px) { .resident-grid { grid-template-columns: 1fr; } }
+
+/* Secondary entrance to the house tour. The primary action keeps its own class and href. */
+.cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin-top:30px}.cta-row .primary{margin-top:0}.explore{display:inline-flex;align-items:center;justify-content:space-between;gap:28px;min-height:50px;padding:16px 23px;border:1px solid var(--gold);border-radius:3px;background:#0c0b10b8;color:var(--paper);font-size:14px;font-weight:600;box-shadow:0 0 40px #e5bf6624,inset 0 0 0 1px #e5bf6622;transition:background .2s,color .2s,transform .2s}.explore:hover{background:#2a1f12;color:#ffe2a3;transform:translateY(-2px)}.explore span{color:var(--gold);font-size:18px;font-weight:400}@media(max-width:560px){.cta-row{gap:12px}.cta-row>a{width:100%}}@media print{.explore{display:none}}

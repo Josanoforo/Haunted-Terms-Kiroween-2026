@@ -13,6 +13,10 @@ Open http://localhost:8080, select **Try your contract**, then **Open contract f
 
 For a smoke test, paste “The renter must pay the invoice within ten days.” Open the Payments topic and verify the highlighted sentence matches the original.
 
+## House tour
+
+With the container running, the [house tour](http://localhost:8080/house-tour.html) walks through three doors, lights a lantern to show one quoted line from a fictional sample clause, and shows what that clause leaves open. It uses published sample text only, reads nothing of yours and sends nothing. The Try your contract link on the landing page and in the tour opens the reader.
+
 ## Source and checks
 
 The landing page is in `landing/`, the Preact reader in `src/`, the gateway in `service/`, and the optional review engine in `backend/`. The Docker build shares the landing fonts with the reader. With Node 24, run `npm ci --ignore-scripts`, `npm run typecheck` and `npm test` to run the focused synthetic reader regressions.

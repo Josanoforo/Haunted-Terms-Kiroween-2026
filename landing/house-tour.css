@@ -1,0 +1,225 @@
+/* Haunted Terms · house tour (wave 1: threshold, corridor, three destinations). English only. */
+@font-face{font-family:Plex;src:url('assets/IBMPlexSans-400-latin.woff2');font-weight:100 700;font-display:swap}
+@font-face{font-family:Mono;src:url('assets/IBMPlexMono-500-latin.woff2');font-display:swap}
+@font-face{font-family:Small;src:url('assets/CormorantSC-600-latin.woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Display;src:url('assets/CormorantGaramond-600-latin.woff2');font-weight:600;font-display:swap}
+@font-face{font-family:Poem;src:url('assets/CormorantGaramond-500italic-latin.woff2');font-style:italic;font-display:swap}
+
+:root{--ink:#0c0b10;--cream:#f3ead6;--paper:#efe9df;--muted:#c9c0b2;--gold:#e5bf66;--gold-dim:#b5a077;--pad:clamp(16px,4.5vw,64px)}
+*{box-sizing:border-box}
+html{background:var(--ink);color:var(--cream);scroll-behavior:smooth}
+body{margin:0;font:16px/1.55 Plex,system-ui,sans-serif;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#2a1318 0,var(--ink) 60%)}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+h1,h2,h3,p,figure{margin:0}
+a:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+[tabindex="-1"]:focus{outline:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:fixed;left:16px;top:12px;z-index:99;background:var(--cream);color:var(--ink);padding:12px 16px;transform:translateY(-200%)}
+.skip:focus{transform:none}
+
+/* Top bar */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px var(--pad);border-bottom:1px solid #ffffff16}
+.bar-brand{font:600 22px Small;letter-spacing:1px}
+.bar-brand i{font:normal 30px Display;color:var(--gold);margin-right:8px;vertical-align:-3px}
+.bar nav{display:flex;gap:6px 22px;flex-wrap:wrap;justify-content:flex-end;font-size:13px}
+.bar nav a{padding:12px 4px;min-height:44px;display:inline-flex;align-items:center;border-bottom:1px solid transparent}
+.bar nav a:hover{color:var(--gold);border-bottom-color:var(--gold-dim)}
+
+/* Scenes */
+.scene{padding:clamp(22px,4vw,56px) var(--pad) clamp(30px,5vw,72px);max-width:1560px;margin:0 auto}
+.js .scene[hidden]{display:none}
+.js .scene{animation:scene-in .9s ease both}
+@keyframes scene-in{from{opacity:0}to{opacity:1}}
+
+.stage{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000;border:1px solid #c9ad7a;box-shadow:0 0 0 7px #0c0b10,0 0 0 8px #8e785a99,0 40px 110px #000c}
+.stage:after{content:'';position:absolute;inset:12px;border:1px solid #e5bf6655;pointer-events:none;z-index:3}
+.shot{position:absolute;inset:0;overflow:hidden}
+.shot>img{width:100%;height:100%;object-fit:cover;transform-origin:50% 60%;animation:drift 28s ease-in-out infinite alternate}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.07)}}
+.stage:before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(0deg,#0c0b10f2 0,#0c0b1099 28%,transparent 62%),linear-gradient(90deg,#0c0b10aa,transparent 55%)}
+.overlay{position:absolute;z-index:2;left:clamp(26px,4.2vw,72px);bottom:clamp(26px,4.2vw,64px);max-width:min(620px,60%)}
+.kicker{font:10px/1.7 Mono;letter-spacing:2.2px;text-transform:uppercase;color:var(--gold)}
+.scene h1,.scene h2{font:600 clamp(48px,7.4vw,118px)/.9 Display;letter-spacing:-1px;margin:14px 0 18px;color:var(--cream);text-shadow:0 4px 40px #000}
+.scene h2{font-size:clamp(40px,5.6vw,88px)}
+.lede{font:italic clamp(20px,2.1vw,28px)/1.3 Poem;color:#eadfc8;max-width:34em;text-shadow:0 2px 20px #000}
+.actions{display:flex;flex-wrap:wrap;gap:12px 16px;margin-top:26px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:space-between;gap:24px;min-height:48px;padding:14px 22px;border:1px solid var(--cream);border-radius:3px;font-size:14px;font-weight:600;transition:background .2s,transform .2s,color .2s}
+.btn-main{background:var(--cream);color:#17131b}
+.btn-main:hover{background:#ffe2a3;transform:translateY(-2px)}
+.btn-ghost{background:#0c0b10aa;color:var(--cream);border-color:#c9ad7a}
+.btn-ghost:hover{border-color:var(--gold);color:var(--gold);transform:translateY(-2px)}
+.text-link{font-size:13px;color:var(--muted);border-bottom:1px solid #b5a07766;padding:12px 0 4px;min-height:44px;display:inline-flex;align-items:flex-end}
+.text-link:hover{color:var(--gold)}
+
+/* The Neighbour: a one-time glimpse. Decorative; hidden unless the script starts it. */
+.watcher{position:absolute;z-index:2;--s:clamp(46px,6vw,92px);width:var(--s);height:var(--s);left:80%;top:15%;opacity:0;pointer-events:none;border-radius:50%;
+  background:url('assets/house-tour/neighbour.webp') no-repeat;background-size:calc(var(--s)*7) auto;background-position:calc(var(--s)*-4.54) calc(var(--s)*-.96);
+  -webkit-mask-image:radial-gradient(circle,#000 42%,transparent 70%);mask-image:radial-gradient(circle,#000 42%,transparent 70%);filter:saturate(.9) brightness(1.1)}
+.watcher.is-on{animation:watch 7.5s ease-in-out 1.8s 1 both}
+@keyframes watch{0%{opacity:0;transform:translateX(0) scaleY(1)}14%{opacity:.9}30%{transform:translateX(-5%)}46%{transform:translateX(4%) scaleY(1)}50%{transform:translateX(4%) scaleY(.08)}54%{transform:translateX(4%) scaleY(1)}78%{opacity:.9;transform:translateX(4%)}100%{opacity:0;transform:translateX(4%)}}
+.watcher.is-static{opacity:.85}
+
+/* Corridor */
+.doors{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(12px,2vw,28px);margin:clamp(26px,3.5vw,48px) 0 0;padding:0;list-style:none}
+.door{display:flex;flex-direction:column;gap:8px;height:100%;padding:24px 24px 22px;min-height:44px;background:linear-gradient(160deg,#1d1520,#110e15);border:1px solid #8e785a99;box-shadow:inset 0 1px #e1d1af14,0 16px 40px #0007;transition:border-color .2s,transform .2s,background .2s}
+.door:hover{border-color:var(--gold);transform:translateY(-3px)}
+.door h3{font:600 clamp(28px,2.7vw,40px)/1.02 Display;color:var(--cream)}
+.door p{font-size:14px;color:var(--muted)}
+.door .go{margin-top:auto;padding-top:12px;font:11px Mono;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold)}
+.door[aria-current="location"]{border-color:var(--gold);background:linear-gradient(160deg,#35241a,#17110f);box-shadow:0 0 0 1px var(--gold),0 0 50px #e5bf6626}
+
+.destinations{margin-top:clamp(28px,4vw,56px);scroll-margin-top:16px}
+.lantern{display:none}
+.js .lantern{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:clamp(18px,3vw,48px);border:1px solid #8e785a99;background:#0f0c13;padding:clamp(14px,2vw,26px)}
+.js .lantern.is-chosen{grid-template-columns:minmax(0,.4fr) minmax(0,1fr)}
+.lantern-frame{position:relative;display:block;border:1px solid #c9ad7a66;transition:box-shadow .7s ease}.lantern-frame img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}.lantern .lantern-lit{position:absolute;inset:0;height:100%;opacity:0;transition:opacity .7s ease}.lantern.is-lit .lantern-lit{opacity:1}.lantern.is-lit .lantern-frame{box-shadow:0 0 70px #f0a83a33}
+.lantern h3{font:600 clamp(28px,3vw,44px)/1 Display;margin:10px 0 12px}
+.lantern p:not(.kicker){color:var(--muted);max-width:30em}
+
+.panel{border:1px solid #8e785a99;background:#110e15;padding:clamp(18px,3vw,44px);margin-top:clamp(22px,3vw,40px)}
+.js .panel[hidden]{display:none}
+.js .panel{animation:scene-in .7s ease both}
+.panel-head{max-width:46em}
+.panel h3{font:600 clamp(36px,4.6vw,64px)/.95 Display;margin:12px 0 14px;color:var(--cream)}
+.panel h3:focus{outline:none}
+.panel-lede{font:italic clamp(19px,1.8vw,24px)/1.35 Poem;color:#e2d6bd}
+.residents{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(14px,2.4vw,34px);margin:clamp(22px,3vw,38px) 0 0;padding:0;list-style:none}
+.still{border:1px solid #c9ad7a;background:#0b090e;box-shadow:0 0 0 5px #0c0b10,0 0 0 6px #8e785a88,0 20px 50px #0008;margin:6px}
+.still img{width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.still figcaption{padding:16px 18px 20px}
+.still h4{font:600 clamp(26px,2.4vw,34px)/1.05 Display;margin:6px 0 8px;color:var(--cream)}
+.still p{font-size:14px;color:var(--muted);line-height:1.6}
+/* Wave 2 extension: each .encounter-slot receives the resident encounter for that destination. */
+.encounter-slot:empty{display:none}
+.panel-actions{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-top:clamp(22px,3vw,36px);padding-top:22px;border-top:1px solid #ffffff1c}
+.note{margin-top:28px;font-size:12px;color:#b9b0a4;max-width:48em}
+footer{border-top:1px solid #ffffff1c;padding:24px var(--pad) 30px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;color:#aaa19a;font-size:13px}
+footer p{font:italic 16px Poem}
+
+@media(max-width:900px){
+  .stage{aspect-ratio:auto;display:flex;flex-direction:column;background:#0b090e}
+  .shot{position:relative;inset:auto;aspect-ratio:16/9}
+  .stage:before{display:none}
+  .stage:after{inset:8px}
+  .overlay{position:static;max-width:none;padding:22px 20px 26px;background:linear-gradient(180deg,#0c0b10,#140f16)}
+  .scene h1,.scene h2{margin:10px 0 14px}
+  .doors{grid-template-columns:1fr}
+  .js .lantern,.js .lantern.is-chosen,.js .lantern.is-lit{grid-template-columns:1fr}
+}
+@media(max-width:700px){
+  .residents{grid-template-columns:1fr}
+  .bar{padding-top:12px;padding-bottom:12px}
+  .bar nav{font-size:12px}
+  .btn{width:100%}
+  .panel-actions .btn{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*:before,*:after{animation:none!important;transition:none!important}
+}
+@media print{.bar,.watcher,.btn,.doors{display:none}body{background:#fff;color:#111}}
+.still .kicker{font-size:10px;color:var(--gold)}
+
+/* Wave 2: encounters. Each reveal is drawn in CSS. Final states are the base styles; the keyframes only say
+   where the motion starts, so reduced motion (animation:none) shows the finished picture at once. */
+.sound{font:inherit;min-height:44px;padding:0 14px;border:1px solid #8e785a99;border-radius:3px;background:transparent;color:var(--cream);cursor:pointer}
+.sound:hover{color:var(--gold);border-color:var(--gold)}
+.sound[hidden]{display:none}
+.act{margin-top:14px;min-height:48px;padding:12px 18px;border:1px solid var(--gold);border-radius:3px;background:#0c0b10aa;color:var(--cream);font:600 14px/1.2 Plex,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s}
+.act:hover{background:var(--gold);color:#17131b}
+.act[aria-expanded="true"]{background:var(--cream);color:#17131b;border-color:var(--cream)}
+.encounter-slot{display:none;margin-top:clamp(18px,2.6vw,32px)}
+.encounter-slot.is-open{display:block}
+.reveal{--accent:var(--gold);display:grid;grid-template-columns:minmax(210px,.8fr) minmax(0,1.7fr);border:1px solid var(--accent);background:#0b090e;box-shadow:0 0 40px #0009,inset 0 0 0 1px #ffffff0a;animation:scene-in .5s ease both}
+.reveal[hidden]{display:none}
+.reveal--landlord{--accent:#e5bf66}.reveal--sleeper{--accent:#8fa8d9}.reveal--lodger{--accent:#d49a5c}
+.reveal--llorona{--accent:#7fc3cc}.reveal--hush{--accent:#e06a6a}.reveal--neighbour{--accent:#b9a8d6}
+.reveal-body{padding:clamp(16px,2.4vw,30px);min-width:0}
+.badge{display:inline-block;font:10px/1.6 Mono;letter-spacing:1.6px;text-transform:uppercase;color:#17131b;background:var(--accent);padding:3px 9px;margin-bottom:10px}
+.reveal .kicker{color:var(--accent)}
+.reveal-q{font:600 clamp(26px,2.8vw,38px)/1.05 Display;color:var(--cream);margin:8px 0 14px}
+.reveal-q:focus{outline:none}
+.plain{font-size:17px;line-height:1.55;color:var(--cream);padding:12px 16px;border-left:3px solid var(--accent);background:#ffffff0a}
+.says{margin-top:12px;font-size:14px;color:var(--muted);line-height:1.6}
+.says strong,.plain strong{color:var(--accent);font-weight:600}
+.evidence{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:14px}
+.evidence li{border:1px solid #ffffff22;padding:12px 14px;background:#110e15}
+.ev-label{font:10px/1.6 Mono;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold-dim)}
+.evidence blockquote{margin:6px 0 12px;font:italic 19px/1.4 Poem;color:#efe3c8;overflow-wrap:anywhere}
+.open-original{min-height:44px;padding:10px 16px;cursor:pointer;font-family:inherit}
+.source{margin-top:14px;font-size:12px;color:#b9b0a4}
+.source cite{font-style:normal;color:var(--cream)}
+.put-away{background:none;border-top:0;border-left:0;border-right:0;font-family:inherit;cursor:pointer;margin-top:8px}
+
+.fx{position:relative;min-height:170px;overflow:hidden;background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--accent) 22%,#0b090e),#0b090e 75%);border-right:1px solid #ffffff1a}
+.fx i,.fx span{position:absolute;display:block}
+/* Landlord: a ring of keys swings and settles */
+.fx--landlord{display:flex;justify-content:space-around;padding:0 8%}
+.fx--landlord .key{position:relative;top:-4px;width:12px;height:92px;margin-top:0;background:linear-gradient(90deg,#b88a2a,#f4d58a,#b88a2a);border-radius:0 0 4px 4px;transform-origin:50% 0;animation:key-swing 1.1s cubic-bezier(.2,.8,.3,1) both}
+.fx--landlord .key:before{content:'';position:absolute;left:-6px;top:10px;width:24px;height:24px;border:4px solid #e5bf66;border-radius:50%;background:#0b090e}
+.fx--landlord .key:after{content:'';position:absolute;right:-9px;bottom:6px;width:9px;height:14px;background:#d9ae52;box-shadow:0 -22px #d9ae52}
+.fx--landlord .key:nth-child(2){height:78px;animation-delay:.08s}.fx--landlord .key:nth-child(3){height:104px;animation-delay:.16s}.fx--landlord .key:nth-child(4){height:84px;animation-delay:.24s}.fx--landlord .key:nth-child(5){height:96px;animation-delay:.32s}
+@keyframes key-swing{from{transform:rotate(38deg)}35%{transform:rotate(-22deg)}65%{transform:rotate(9deg)}}
+/* Sleeper: the sand has nearly run out, only the last grains fall */
+.fx--sleeper .bulb{left:50%;top:12px;width:70px;height:60px;margin-left:-35px;clip-path:polygon(0 0,100% 0,58% 100%,42% 100%);background:linear-gradient(#e8c981,#e8c981) bottom/100% 14% no-repeat,#ffffff14;animation:sand-drain 2.4s ease-in both}
+.fx--sleeper .stream{left:50%;top:70px;width:3px;height:52px;margin-left:-1px;background:repeating-linear-gradient(180deg,#e8c981 0 3px,transparent 3px 8px);animation:grain-fall 2.4s linear both}
+.fx--sleeper .pile{left:50%;bottom:10px;width:110px;height:56px;margin-left:-55px;background:linear-gradient(#e8c981,#c99f52);clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:50% 100%;animation:pile-up 2.4s ease-out both}
+@keyframes sand-drain{from{background-size:100% 100%}}
+@keyframes grain-fall{from{opacity:1;height:70px}60%{opacity:1}}
+@keyframes pile-up{from{transform:scaleY(.4)}}
+/* Lodger: the suitcase crosses the line to your side */
+.fx--lodger:before{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed #d49a5c99}
+.fx--lodger .side{bottom:12px;font:10px/1.4 Mono;letter-spacing:1.4px;text-transform:uppercase;color:#d49a5c}
+.fx--lodger .side-a{left:12px}.fx--lodger .side-b{right:12px}
+.fx--lodger .case{left:calc(100% - 100px);top:46px;width:64px;height:44px;background:linear-gradient(#7a5532,#583a20);border:2px solid #d9a766;border-radius:5px;animation:case-slide 1.3s cubic-bezier(.3,.7,.3,1) both}
+.fx--lodger .case:before{content:'';position:absolute;left:18px;top:-12px;width:24px;height:10px;border:3px solid #d9a766;border-bottom:0;border-radius:6px 6px 0 0}
+@keyframes case-slide{from{transform:translateX(-230%) rotate(-6deg)}}
+/* Llorona: a hand reaches up through the water, rings spread */
+.fx--llorona .water{left:0;right:0;bottom:0;height:46%;z-index:2;background:linear-gradient(#245566cc,#0a1820);border-radius:50% 50% 0 0/16px 16px 0 0}
+.fx--llorona .hand{left:50%;bottom:36%;width:16px;height:78px;margin-left:-8px;z-index:1;border-radius:8px 8px 3px 3px;background:linear-gradient(90deg,#aebcc2,#e4ecef,#aebcc2);animation:hand-reach 1.6s ease-out both}
+.fx--llorona .hand:before{content:'';position:absolute;left:-7px;top:-6px;width:30px;height:22px;border-radius:12px 12px 4px 4px;background:inherit}
+.fx--llorona .ring{left:50%;bottom:calc(46% - 6px);width:36px;height:12px;margin-left:-18px;z-index:3;border:1px solid #9bd3da;border-radius:50%;opacity:.35;animation:ring-out 2.2s ease-out both}
+.fx--llorona .ring:nth-child(1){transform:scale(1.3)}.fx--llorona .ring:nth-child(2){transform:scale(2.2);animation-delay:.25s}.fx--llorona .ring:nth-child(3){transform:scale(3.2);animation-delay:.5s}
+@keyframes hand-reach{from{transform:translateY(90px)}}
+@keyframes ring-out{from{transform:scale(.2);opacity:.9}}
+/* Hush: the seal lifts away and the page beneath is read */
+.fx--hush .page{inset:14px 18%;background:repeating-linear-gradient(180deg,#e9e0cf 0 9px,#b8ad98 9px 10px);box-shadow:0 8px 24px #000a;animation:page-open 1.2s ease-out both}
+.fx--hush .seal{left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;z-index:2;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e25a5a,#7d1414);box-shadow:inset 0 0 0 5px #0003,0 4px 12px #000a;transform:translate(78px,-50px) rotate(20deg) scale(.82);opacity:.92;animation:seal-lift 1.2s cubic-bezier(.3,.7,.3,1) both}
+@keyframes page-open{from{clip-path:inset(0 0 100% 0)}}
+@keyframes seal-lift{from{transform:translate(0,0) rotate(0) scale(1);opacity:1}}
+/* Neighbour: slats part and an eye is behind them */
+.fx--neighbour{display:flex;flex-direction:column;padding:12px 12%;background:#17121c}
+.fx--neighbour .slat{position:relative;flex:1;z-index:1;background:linear-gradient(#4a3d52,#2a2230);border-bottom:2px solid #0006;transform:scaleY(.22);animation:slat-open 1s ease-out both}
+.fx--neighbour .slat:nth-child(2){animation-delay:.07s}.fx--neighbour .slat:nth-child(3){animation-delay:.14s}.fx--neighbour .slat:nth-child(4){animation-delay:.21s}.fx--neighbour .slat:nth-child(5){animation-delay:.28s}.fx--neighbour .slat:nth-child(6){animation-delay:.35s}
+.fx--neighbour .eye{left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;background:radial-gradient(circle,#07060a 0 6px,#e9e6dc 7px 15px,transparent 16px);animation:eye-in 1.4s ease-out both}
+@keyframes slat-open{from{transform:scaleY(1)}}
+@keyframes eye-in{from{opacity:0}}
+
+.original{width:min(720px,calc(100vw - 24px));max-height:88vh;padding:0;border:1px solid var(--gold);background:#f4efe4;color:#1b1710;box-shadow:0 30px 120px #000}
+.original::backdrop{background:#000b}
+.original-body{padding:clamp(18px,3vw,36px)}
+.original .kicker{color:#7a5a12}
+.original h2{font:600 clamp(26px,3.4vw,38px)/1.1 Display;margin:8px 0 6px}
+.original h2:focus{outline:none}
+.original-meta,.original-hint{font-size:13px;color:#4c4436}
+.original-text{margin:16px 0;padding:16px 18px;border-left:4px solid #7a5a12;background:#fffaf0;font:17px/1.7 Plex,Georgia,serif;color:#1b1710}
+.original mark{background:#f2c94c;color:#17110a;padding:.05em .2em;text-decoration:underline;text-decoration-thickness:2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.original .btn-ghost{background:#17131b;color:var(--cream);margin-top:8px}
+@media(max-width:900px){.reveal{grid-template-columns:1fr}.fx{min-height:150px;border-right:0;border-bottom:1px solid #ffffff1a}}
+
+/* Wave 3: lighting the lantern. The lit frame fades over the dark one; reduced motion swaps at once (the
+   global reduced-motion rule above removes the transition). */
+@media(min-width:901px){.js .lantern.is-lit{grid-template-columns:minmax(0,.75fr) minmax(0,1fr)}}
+.lantern [hidden]{display:none!important}
+.lantern-answer{margin-top:18px;max-width:38em}
+.lantern-answer .badge{--accent:var(--gold)}
+.lantern-answer h4{font:600 clamp(24px,2.4vw,34px)/1.1 Display;margin:8px 0 12px;color:var(--cream)}
+.lantern-answer h4:focus,.unclear h4:focus{outline:none}
+.lantern-quote{margin:0 0 12px;padding:12px 16px;border-left:3px solid #f0a83a;background:#f0a83a14;font:italic clamp(18px,1.6vw,21px)/1.45 Poem;color:#f6ead2;overflow-wrap:anywhere}
+.lantern .lantern-cite{font-size:13px;color:var(--muted)}
+.unclear{margin-top:14px;padding:12px 16px;border:1px dashed var(--gold-dim);background:#ffffff08}
+.unclear h4{font:600 20px/1.2 Display;margin:0 0 10px;color:var(--gold)}
+.unclear-text{margin:0 0 10px;font-size:16px;line-height:1.5;color:var(--cream);overflow-wrap:anywhere}
+.lantern .unclear-note{font-size:13px;margin:0;color:var(--muted)}
+@media(forced-colors:active){.lantern-quote{border-left-color:CanvasText}.unclear{border-color:CanvasText}}

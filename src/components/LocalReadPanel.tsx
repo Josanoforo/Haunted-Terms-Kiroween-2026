@@ -97,7 +97,7 @@ function Passage({ p, group, lang, numberLocale }: { p: LocalReadPassage; group:
           <blockquote class="review-literal local-read__text" style="white-space:pre-wrap;overflow-wrap:anywhere">
             {p.text}
           </blockquote>
-          <OpenInOriginalButton docId={p.docId} start={p.start} end={p.end} literal={p.text} lang={lang} numberLocale={numberLocale} />
+          <OpenInOriginalButton docId={p.docId} start={p.start} end={p.end} literal={p.text} topic={group} lang={lang} numberLocale={numberLocale} />
           <p class="note">
             {p.topics.length > 0
               ? lr(lang, 'lr.passage.context', { number: p.number, total: p.total, topics })
@@ -280,6 +280,15 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
   const relations = useMemo(() => findLocalRelations(read.passages), [read])
   const windows = useMemo(() => findLocalWindows(read.passages), [read])
   const visibleGroups = ordering.groups.filter((g) => g.passages.length > 0)
+  // Route shown early in the results: the source(s) read and the topic(s) currently open. Display only.
+  const openTopics = visibleGroups.filter((g) => open[g.topic] === true)
+  const routeSource = read.documents.length === 1 ? read.documents[0].title : lr(lang, 'lr.route.sources', { n: read.documents.length.toLocaleString(numberLocale) })
+  const routeTopic =
+    openTopics.length === 0
+      ? lr(lang, 'lr.route.topicNone')
+      : openTopics.length === 1
+        ? topicLabel(lang, openTopics[0].topic)
+        : lr(lang, 'lr.route.topicsOpen', { n: openTopics.length.toLocaleString(numberLocale) })
   // Renewal/charges: real passages shown up front, several allowed. Derived from the current intent only.
   const priority = useMemo(() => priorityPassages(read.passages, intent), [read, intent])
   // First passage for the other supported purposes (ownership, cancellation); null keeps the prior layout.
@@ -320,6 +329,17 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
       <p class="note">
         {lr(lang, 'lr.current', { docs: read.documents.length, n: read.passageCount.toLocaleString(numberLocale) })}
       </p>
+
+      <nav class="local-read__route" aria-label={lr(lang, 'lr.route.label')} data-ht-route="results">
+        <ol>
+          <li>
+            {lr(lang, 'lr.route.source')}: <strong class={read.documents.length === 1 ? 'review-literal' : undefined}>{routeSource}</strong>
+          </li>
+          <li>
+            {lr(lang, 'lr.route.topicOpen')}: <strong>{routeTopic}</strong>
+          </li>
+        </ol>
+      </nav>
 
       <h3 id="local-read-topics-heading" class="review-h3">{lr(lang, 'lr.groups.heading')}</h3>
       <nav class="local-read__nav" aria-label={lr(lang, 'lr.nav.label')}>

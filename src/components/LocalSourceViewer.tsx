@@ -16,7 +16,8 @@
 import { createContext } from 'preact'
 import { useContext, useEffect, useRef } from 'preact/hooks'
 import type { Lang } from '../lib/locale'
-import { lr } from '../lib/local-read-locale'
+import { lr, topicLabel } from '../lib/local-read-locale'
+import type { LocalReadTopic } from '../lib/local-read'
 import { scrollIntoViewRM } from '../lib/reduced-motion'
 
 /** One included source exactly as the local read used it (canonical text). */
@@ -35,6 +36,8 @@ export interface OriginalRequest {
   readonly end: number
   /** The exact text that was selected; the slice at the offsets must equal it. */
   readonly literal: string
+  /** The topic the passage was opened from, when known. Display only; never used to locate the text. */
+  readonly topic?: LocalReadTopic | 'unclassified'
   /** The control that opened the viewer; focus returns here. */
   readonly trigger: HTMLElement | null
 }
@@ -51,6 +54,7 @@ export function OpenInOriginalButton({
   start,
   end,
   literal,
+  topic,
   lang,
   numberLocale,
 }: {
@@ -58,6 +62,7 @@ export function OpenInOriginalButton({
   start: number
   end: number
   literal: string
+  topic?: LocalReadTopic | 'unclassified'
   lang: Lang
   numberLocale: string
 }) {
@@ -75,7 +80,7 @@ export function OpenInOriginalButton({
           start: start.toLocaleString(numberLocale),
           end: end.toLocaleString(numberLocale),
         })}`}
-        onClick={(e) => ctx.open({ docId, start, end, literal, trigger: e.currentTarget as HTMLElement })}
+        onClick={(e) => ctx.open({ docId, start, end, literal, topic, trigger: e.currentTarget as HTMLElement })}
       >
         {label}
       </button>
@@ -125,6 +130,20 @@ export function LocalSourceViewer({
           {lr(lang, 'lr.orig.back')}
         </button>
       </div>
+      <nav class="local-read__route local-read__route--original" aria-label={lr(lang, 'lr.route.label')} data-ht-route="original">
+        <ol>
+          <li>{lr(lang, 'lr.route.results')}</li>
+          {request.topic !== undefined && (
+            <li>
+              {lr(lang, 'lr.route.topic')}: <strong>{topicLabel(lang, request.topic)}</strong>
+            </li>
+          )}
+          <li>
+            {lr(lang, 'lr.route.source')}: <strong class="review-literal">{source.title}</strong>
+          </li>
+          <li aria-current="location">{exact ? lr(lang, 'lr.route.position', { start: fmt(start), end: fmt(end) }) : lr(lang, 'lr.orig.heading')}</li>
+        </ol>
+      </nav>
       <h3 id="lr-orig-h" class="review-h3" tabIndex={-1} ref={headingRef}>
         {lr(lang, 'lr.orig.heading')}
       </h3>
@@ -153,7 +172,7 @@ export function LocalSourceViewer({
         {exact ? (
           <>
             {text.slice(0, start)}
-            <mark ref={markRef} data-ht-selected="" style="outline:2px solid currentColor;outline-offset:1px">
+            <mark ref={markRef} class="local-read__spotlight" data-ht-selected="">
               {text.slice(start, end)}
             </mark>
             {text.slice(end)}
