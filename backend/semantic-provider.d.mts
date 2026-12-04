@@ -102,6 +102,8 @@ export interface SemanticMeta {
   costUsd?: number;
   bookedConservatively?: boolean;
   dispatched: true;
+  /** The max_tokens this attempt was sent with (the configured cap) and reserved against. */
+  outputCapTokens?: number;
   taskKey?: string;
   attemptId?: string;
   pricing: { model: string; version: string; source: 'builtin' | 'injected'; ttl: '5m'; provenance?: string };

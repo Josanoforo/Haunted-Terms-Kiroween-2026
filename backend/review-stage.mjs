@@ -505,6 +505,10 @@ async function runStageLoop(
         ...(isObject(response.error) ? { detail: response.error } : {}),
         ...(typeof response.code === 'string' ? { code: response.code } : {}),
         ...(typeof response.message === 'string' ? { message: response.message } : {}),
+        // A length stop keeps its cause visible on the failed stage (the reply was not used; nothing is retried).
+        ...(response.truncated === true || response.code === 'output-truncated' ? { truncated: true } : {}),
+        ...(typeof response.stopReason === 'string' ? { stopReason: response.stopReason } : {}),
+        ...(Number.isInteger(response.outputCapTokens) ? { outputCapTokens: response.outputCapTokens } : {}),
       })
     }
 

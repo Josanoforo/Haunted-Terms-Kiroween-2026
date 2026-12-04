@@ -304,7 +304,7 @@ export function describeAssessmentCoverage(record) {
  * issue), like claims; a verdict changed relative to the inherited one without any source span is
  * reported. Own and inherited verdicts both stay visible: nothing is voted or dropped silently.
  */
-export function normalizeAssessmentOutput({ dossier, raw, targets, producer, issues, inherited, resolvedIds }) {
+export function normalizeAssessmentOutput({ dossier, raw, targets, producer, issues, inherited, resolvedIds, carry }) {
   const targetKeys = new Set(targets.map((t) => keyOf(t.kind, t.id)))
   let own = []
   if (raw !== undefined) {
@@ -313,6 +313,7 @@ export function normalizeAssessmentOutput({ dossier, raw, targets, producer, iss
   }
   const inheritedEntries = inherited && Array.isArray(inherited.entries) ? inherited.entries : []
   let combined = own
+  const carriedByReference = []
   if (inheritedEntries.length > 0) {
     const pre = validateAssessments(dossier, own, { targets })
     const ownValid = new Set()
@@ -324,6 +325,13 @@ export function normalizeAssessmentOutput({ dossier, raw, targets, producer, iss
       if (!isObject(e)) continue
       const k = keyOf(e.targetKind, e.targetId)
       if (!targetKeys.has(k) || ownValid.has(k) || (resolvedIds && resolvedIds.has(e.targetId))) continue
+      // Compact reply: the reconciler named this assessment (or all inherited ones) as carried unchanged.
+      // The host's own validated copy is kept, marked, and no drop is reported; it is not a new judgment.
+      if (carry && (carry.all === true || (carry.keys instanceof Set && carry.keys.has(`${e.targetKind}\0${e.targetId}`)))) {
+        retained.push({ ...clone(e), retainedFromInput: true, carriedByReference: true })
+        carriedByReference.push({ targetKind: e.targetKind, targetId: e.targetId })
+        continue
+      }
       retained.push({ ...clone(e), retainedFromInput: true })
       issues.push({
         code: 'assessment-dropped',
@@ -367,5 +375,6 @@ export function normalizeAssessmentOutput({ dossier, raw, targets, producer, iss
     assessmentValidation: checked.validation,
     assessmentCoverage: coverage,
     assessmentProvenance: provenance,
+    carriedByReference,
   }
 }

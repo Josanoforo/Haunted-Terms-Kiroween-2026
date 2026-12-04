@@ -124,6 +124,12 @@ export interface DirectedResult {
   obligationContinuity?: ObligationContinuity;
   /** K16.2, reconciliation only: the model's continuity entries, as received. */
   continuity?: unknown;
+  /** Reconciliation compact reply: what the host copied from earlier validated input because the reconciler named it (model-attributed, not a verification). */
+  carryOver?: {
+    attribution: { producer: 'model'; stage: string };
+    hostCopied: { claims: string[]; disputes: string[]; interpretations: string[]; assessments: { targetKind: string; targetId: string }[]; missingPremises: string[] };
+    note: string;
+  };
   /** SM1, claim-producing and reconciliation stages, present only when the model returned (or reconciliation retained) interpretations. As received. */
   interpretations?: { [key: string]: unknown }[];
   /** SM1: host structure-only validation, separate from the model's own assessments. */

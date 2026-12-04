@@ -773,7 +773,7 @@ export async function createSemanticProvider(cfg, deps = {}) {
       request.signal?.removeEventListener?.('abort', onCallerAbort)
     }
 
-    const common = { requestId, providerRequestId, model, stage: request.stage, dispatched: true, ...(caller.taskKey ? { taskKey: caller.taskKey } : {}), ...(caller.attemptId ? { attemptId: caller.attemptId } : {}), pricing: { model, version: prices.version, source: prices.source, ttl: CACHE_TTL, ...(typeof prices.provenance === 'string' ? { provenance: prices.provenance } : {}) }, cache: { breakpoint: 'after-sources', ttl: CACHE_TTL }, ...(visual ? { visual } : {}), ...(opaqueReplayed > 0 ? { continuationBound: { opaqueReplayed, boundBasis, reservedInputTokensUpper: inputTokensUpper, reservedOutputTokensUpper: maxTokens } } : {}) }
+    const common = { requestId, providerRequestId, model, stage: request.stage, dispatched: true, outputCapTokens: maxTokens, ...(caller.taskKey ? { taskKey: caller.taskKey } : {}), ...(caller.attemptId ? { attemptId: caller.attemptId } : {}), pricing: { model, version: prices.version, source: prices.source, ttl: CACHE_TTL, ...(typeof prices.provenance === 'string' ? { provenance: prices.provenance } : {}) }, cache: { breakpoint: 'after-sources', ttl: CACHE_TTL }, ...(visual ? { visual } : {}), ...(opaqueReplayed > 0 ? { continuationBound: { opaqueReplayed, boundBasis, reservedInputTokensUpper: inputTokensUpper, reservedOutputTokensUpper: maxTokens } } : {}) }
 
     // ── 5a. transport failure / cancellation / timeout / unreadable body: outcome UNKNOWN, booked at the full reservation ──
     if (transportError) {
@@ -857,7 +857,19 @@ export async function createSemanticProvider(cfg, deps = {}) {
       return { kind: 'error', code, message, ...meta, servingModelConfirmed: servingMatches, outcome: 'unknown', outcomeKnown: false, ...(cls.kind !== 'error' ? { payloadKind: cls.kind } : { payloadError: cls.code }), ...(partialOutput !== undefined ? { partialOutput } : {}) }
     }
     if (cls.kind === 'error') {
-      return { kind: 'error', code: cls.code, message: cls.message, ...meta, outcome: 'known-failure', outcomeKnown: true, ...(cls.partialText !== undefined ? { partialText: cls.partialText } : {}) }
+      // A length stop is reported as what it is: the output hit the cap (or the window) before the single JSON
+      // object was complete. The attempt is booked at its reported usage above and is never retried here.
+      const cut = cls.code === 'output-truncated'
+      return {
+        kind: 'error',
+        code: cls.code,
+        message: cut ? `generation stopped at ${stopReason} (output cap ${maxTokens} tokens) before the JSON object was complete; the reply was not used and the attempt was not retried` : cls.message,
+        ...meta,
+        outcome: 'known-failure',
+        outcomeKnown: true,
+        ...(cut ? { truncated: true } : {}),
+        ...(cls.partialText !== undefined ? { partialText: cls.partialText } : {}),
+      }
     }
     if (cls.kind === 'tool_calls') {
       // Keep the complete assistant content privately for the next turn of THIS conversation (never returned).

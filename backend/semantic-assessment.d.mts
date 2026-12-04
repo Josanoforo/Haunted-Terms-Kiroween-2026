@@ -124,9 +124,13 @@ export function normalizeAssessmentOutput(args: {
   issues: StageIssue[];
   inherited?: { producer: { stage: string; procedure: unknown }; entries: { [key: string]: unknown }[] };
   resolvedIds?: Set<string>;
+  /** Reconciliation compact reply: assessments the reconciler carried by reference (all, or by `${targetKind}\0${targetId}`). */
+  carry?: { all: boolean; keys: Set<string> };
 }): {
   assessments: { [key: string]: unknown }[];
   assessmentValidation: AssessmentValidation;
   assessmentCoverage: AssessmentCoverage;
   assessmentProvenance: AssessmentProvenanceEntry[];
+  /** Inherited assessments the host copied because the reconciler carried them by reference. */
+  carriedByReference: { targetKind: string; targetId: string }[];
 };

@@ -643,6 +643,57 @@ function sourcedResolutions(dossier, resolutions, issues) {
   return ok
 }
 
+/**
+ * Compact reconciliation (carry by reference). The reconciler may name, in the optional top-level `carryOver`,
+ * the earlier items it stands behind UNCHANGED instead of re-emitting them (re-emitting every claim, dispute,
+ * interpretation and assessment with all their quoted spans is what exhausts a small output cap):
+ *   { claims:[id], disputes:[id], interpretations:[id], assessments:[{targetKind,targetId}] | true,
+ *     missingPremises:[premise key] | true }
+ * The host never trusts the reference for content: a carried item is the host's own validated copy of the
+ * earlier input (exact text and spans, byte for byte), marked `retainedFromInput` and `carriedByReference`, and
+ * is validated again against the original sources like any other item. The reference is the model's attributed
+ * statement; it is recorded, never read as a verification. An id the stage did not receive is reported.
+ * Absent or malformed `carryOver` carries nothing: the existing retention (with its issues) applies.
+ */
+function readCarryOver(raw, issues) {
+  const none = { claims: new Set(), disputes: new Set(), interpretations: new Set(), assessmentKeys: new Set(), allAssessments: false, premiseKeys: new Set(), allPremises: false, declared: false }
+  if (raw === undefined) return none
+  if (!isObject(raw)) {
+    issues.push({ code: 'carry-over-malformed', message: 'carryOver is not an object; nothing was carried by reference' })
+    return none
+  }
+  const out = { ...none, declared: true }
+  const ids = (key) => {
+    const v = raw[key]
+    if (v === undefined) return new Set()
+    if (!Array.isArray(v) || !v.every((x) => typeof x === 'string' && x !== '')) {
+      issues.push({ code: 'carry-over-malformed', message: `carryOver.${key} is not an array of non-empty strings; it was ignored` })
+      return new Set()
+    }
+    return new Set(v)
+  }
+  out.claims = ids('claims')
+  out.disputes = ids('disputes')
+  out.interpretations = ids('interpretations')
+  if (raw.assessments === true) out.allAssessments = true
+  else if (raw.assessments !== undefined) {
+    if (Array.isArray(raw.assessments) && raw.assessments.every((x) => isObject(x) && typeof x.targetKind === 'string' && typeof x.targetId === 'string')) {
+      for (const x of raw.assessments) out.assessmentKeys.add(`${x.targetKind}\0${x.targetId}`)
+    } else issues.push({ code: 'carry-over-malformed', message: 'carryOver.assessments is neither true nor an array of {targetKind, targetId}; it was ignored' })
+  }
+  if (raw.missingPremises === true) out.allPremises = true
+  else if (raw.missingPremises !== undefined) {
+    if (Array.isArray(raw.missingPremises) && raw.missingPremises.every((x) => typeof x === 'string' && x !== '')) out.premiseKeys = new Set(raw.missingPremises)
+    else issues.push({ code: 'carry-over-malformed', message: 'carryOver.missingPremises is neither true nor an array of non-empty strings; it was ignored' })
+  }
+  for (const k of Object.keys(raw)) {
+    if (!['claims', 'disputes', 'interpretations', 'assessments', 'missingPremises'].includes(k)) {
+      issues.push({ code: 'carry-over-malformed', message: `carryOver.${k} is not a known field; it was ignored` })
+    }
+  }
+  return out
+}
+
 function newResult(stage) {
   return {
     status: 'failed',
@@ -680,7 +731,7 @@ function inputProvenance(dossier, context, stageInputs) {
 const KNOWN = {
   claims: ['claims', 'missingPremises', 'interpretations'],
   disputes: ['disputes', 'missingPremises', 'assessments'],
-  reconcile: ['claims', 'disputes', 'missingPremises', 'resolutions', 'interpretations', 'assessments', 'continuity'],
+  reconcile: ['claims', 'disputes', 'missingPremises', 'resolutions', 'interpretations', 'assessments', 'continuity', 'carryOver'],
   advice: ['advice', 'missingPremises'],
   // documentMap stays in `extra` (the engine checks it against the supplied documents).
   inventory: ['observations', 'missingPremises'],
@@ -828,6 +879,9 @@ async function runDirected({
   let resolvedTargets = new Set()
   // K16.2: continuity tracker (reconciliation only).
   let tracker = null
+  // Compact reply (reconciliation only): what the reconciler carried by reference, and what the host copied.
+  let carry = null
+  const carried = { claims: [], disputes: [], interpretations: [], assessments: [], missingPremises: [] }
 
   if (shape === 'reconcile') {
     const resolved = sourcedResolutions(dossier, out.resolutions, issues)
@@ -845,11 +899,28 @@ async function runDirected({
       checkEvidence: (spans, label, into, code) => checkSpans(dossier, spans, label, into, code),
       issues,
     })
+    // Compact reply: what the reconciler declared it stands behind unchanged (see readCarryOver). Only what
+    // the host actually copies from the earlier input is recorded in `carried`.
+    carry = readCarryOver(out.carryOver, issues)
+    for (const [kind, set] of [['claims', carry.claims], ['disputes', carry.disputes], ['interpretations', carry.interpretations]]) {
+      for (const id of set) {
+        const pool = kind === 'claims' ? history.claims : kind === 'disputes' ? history.disputes : history.interpretations
+        if (!pool.some((x) => isObject(x) && x.id === id)) {
+          issues.push({ code: 'carry-over-unknown-id', message: `carryOver.${kind} names "${String(id).slice(0, 120)}", which was not supplied to this stage as such; nothing was carried for it` })
+        } else if (resolved.has(id)) {
+          issues.push({ code: 'carry-over-conflicts-resolution', message: `"${String(id).slice(0, 120)}" is both carried by reference and retired by a resolution; the resolution applies and it was not carried` })
+        }
+      }
+    }
     // Claims: never dropped without a sourced resolution.
     if (Array.isArray(claims)) {
       const have = new Set(claims.filter(isObject).map((c) => c.id))
       for (const c of history.claims) {
-        if (isObject(c) && typeof c.id === 'string' && !have.has(c.id) && !resolved.has(c.id)) {
+        if (isObject(c) && typeof c.id === 'string' && !have.has(c.id) && !resolved.has(c.id) && carry.claims.has(c.id)) {
+          claims.push({ ...clone(c), retainedFromInput: true, carriedByReference: true })
+          have.add(c.id)
+          carried.claims.push(c.id)
+        } else if (isObject(c) && typeof c.id === 'string' && !have.has(c.id) && !resolved.has(c.id)) {
           claims.push({ ...clone(c), retainedFromInput: true })
           tracker.retainOwner('claim', c.id)
           issues.push({ code: 'claim-dropped', message: `input claim "${c.id}" was not carried over and has no sourced resolution; retained` })
@@ -882,6 +953,11 @@ async function runDirected({
         const out_d = byId.get(d.id)
         if (!out_d) {
           if (!tracker.discharge(dref, [d.id])) {
+            if (carry.disputes.has(d.id) && !resolved.has(d.id)) {
+              disputes.push({ ...clone(d), retainedFromInput: true, carriedByReference: true })
+              carried.disputes.push(d.id)
+              continue
+            }
             disputes.push({ ...clone(d), retainedFromInput: true })
             tracker.retain(dref, 'dispute-dropped')
             issues.push({ code: 'dispute-dropped', message: `unresolved dispute "${d.id}" was dropped without a sourced resolution or attributable continuity link; retained` })
@@ -920,6 +996,12 @@ async function runDirected({
         if (have.has(key)) continue
         const pref = refOf('missing-premise', premiseIdentity(p))
         if (tracker.discharge(pref, [key])) continue
+        if (!resolved.has(key) && (carry.allPremises || carry.premiseKeys.has(key))) {
+          premises.push(clone(p))
+          have.add(key)
+          carried.missingPremises.push(key)
+          continue
+        }
         premises.push(clone(p))
         have.add(key)
         tracker.retain(pref, 'missing-premise-unlinked')
@@ -1004,6 +1086,11 @@ async function runDirected({
           stripScenarioMarkers(keptOwner, issues, 'a retained input interpretation')
           stripAlternativeMarkers(keptOwner, issues, 'a retained input interpretation')
           rawInterp.push(keptOwner)
+          if (carry !== null && carry.interpretations.has(x.id)) {
+            keptOwner.carriedByReference = true
+            carried.interpretations.push(x.id)
+            continue
+          }
           tracker?.retainOwner('interpretation', x.id)
           issues.push({ code: 'interpretation-dropped', message: `input interpretation "${x.id}" was not carried over and has no sourced resolution; retained` })
         } else if (isObject(x) && typeof x.id === 'string' && have.has(x.id) && !resolvedTargets.has(x.id)) {
@@ -1048,7 +1135,9 @@ async function runDirected({
       issues,
       inherited: shape === 'reconcile' ? prior.inheritedAssessments : undefined,
       resolvedIds: resolvedTargets,
+      carry: shape === 'reconcile' && carry !== null ? { all: carry.allAssessments, keys: carry.assessmentKeys } : undefined,
     })
+    if (shape === 'reconcile') carried.assessments = na.carriedByReference ?? []
     result.assessments = na.assessments
     result.assessmentValidation = na.assessmentValidation
     result.assessmentCoverage = na.assessmentCoverage
@@ -1101,6 +1190,16 @@ async function runDirected({
     if (!knownKeys.includes(k)) result.extra[k] = clone(v)
   }
   if (shape === 'reconcile' && out.resolutions !== undefined) result.resolutions = clone(out.resolutions)
+  if (shape === 'reconcile' && carry !== null && carry.declared) {
+    // What the host copied from the earlier input because the reconciler named it. The reference is the
+    // model's attributed statement ("I stand behind this unchanged"), not a verification; the copies were
+    // validated against the original sources above like every other item.
+    result.carryOver = {
+      attribution: { producer: 'model', stage },
+      hostCopied: clone(carried),
+      note: 'Carried items are the host\'s exact copies of earlier validated input, marked retainedFromInput and carriedByReference. The reconciler declared it stands behind them unchanged; the host checked only that they exist and that their spans resolve.',
+    }
+  }
 
   // SM5b: inventory of the page evidence this stage retained (identities and statuses only). Absent for a
   // text-only dossier that cites no page, so legacy records keep their shape.
