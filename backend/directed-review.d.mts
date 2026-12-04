@@ -39,6 +39,8 @@ export type DirectedStage =
 export interface Dispute {
   id: string;
   claimId?: string;
+  /** An effective interpretation the dispute concerns (separate id namespace from claims). */
+  interpretationId?: string;
   status?: string;
   counterEvidence?: unknown[];
   supportingEvidence?: unknown[];
@@ -98,6 +100,10 @@ export interface DirectedResult {
   verifiedClaimIds: string[];
   unverifiedClaimIds: string[];
   unverifiedDisputeIds: string[];
+  /** Disputes whose target is an interpretation (identity checked only); the dispute itself is unchanged. */
+  disputeTargets?: { disputeId: string; kind: 'interpretation'; id: string; via: 'claimId' | 'interpretationId' }[];
+  /** Citations the host completed or expanded from compact references (see evidence-refs.mjs). */
+  evidenceReferences?: import('./evidence-refs.mjs').EvidenceReferenceRecord;
   /** Present only when every claim validated through the claim graph. */
   claimGraph: ClaimGraph | null;
   /** Unknown top-level output fields, retained. */

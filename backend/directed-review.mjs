@@ -54,6 +54,7 @@ import {
 } from './semantic-assessment.mjs'
 import { priorWorkForStage, requiredAcknowledgement, scopeForStage, validateReuseDecisions } from './work-reuse.mjs'
 import { ANCHOR_INPUT_NAME, validateRelations } from './relation-review.mjs'
+import { buildEvidenceCatalog, normalizeEvidenceRefs } from './evidence-refs.mjs'
 
 export const SPECIALIST_STAGE = 'directed-specialist'
 export const OMISSION_STAGE = 'directed-omission'
@@ -131,13 +132,16 @@ function validateClaims(dossier, claims, context, issues, codePrefix = '') {
   const kept = clone(claims)
   const verified = []
   const unverified = []
+  const validFlags = []
   kept.forEach((claim, i) => {
     const label = isObject(claim) && typeof claim.id === 'string' ? claim.id : `#${i}`
     try {
       const { dependsOnClaimIds: _omit, ...single } = isObject(claim) ? claim : {}
       buildClaimGraph(dossier, [single])
       verified.push(label)
+      validFlags.push(true)
     } catch (e) {
+      validFlags.push(false)
       unverified.push(label)
       issues.push({ code: `${codePrefix}claim-invalid`, message: `claim ${label}: ${String(e?.message ?? e)}` })
     }
@@ -150,14 +154,21 @@ function validateClaims(dossier, claims, context, issues, codePrefix = '') {
       issues.push({ code: `${codePrefix}claim-graph-invalid`, message: String(e?.message ?? e) })
     }
   }
-  return { claims: kept, verifiedClaimIds: verified, unverifiedClaimIds: unverified, claimGraph }
+  return { claims: kept, validFlags, verifiedClaimIds: verified, unverifiedClaimIds: unverified, claimGraph }
 }
 
-function validateDisputes(dossier, disputes, knownClaimIds, issues, codePrefix = '') {
+/**
+ * A dispute names a claim (`claimId`) or an effective interpretation (`interpretationId`). Claim and
+ * interpretation ids live in separate namespaces, so a `claimId` that is not a claim but is exactly one supplied
+ * interpretation id is accepted as an interpretation target (identity only, never similarity) and recorded in
+ * `targets`; the dispute itself stays exactly as the model wrote it. An id that names neither is reported.
+ */
+function validateDisputes(dossier, disputes, knownClaimIds, issues, codePrefix = '', knownInterpretationIds, targets) {
   if (!Array.isArray(disputes)) {
     issues.push({ code: `${codePrefix}disputes-malformed`, message: 'disputes is not an array' })
     return { disputes: [], unverifiedDisputeIds: [] }
   }
+  const interpretationIds = knownInterpretationIds instanceof Set ? knownInterpretationIds : new Set()
   const kept = clone(disputes)
   const unverified = []
   const seen = new Set()
@@ -174,7 +185,16 @@ function validateDisputes(dossier, disputes, knownClaimIds, issues, codePrefix =
     else seen.add(d.id)
     if (d.claimId !== undefined) {
       if (typeof d.claimId !== 'string') bad('dispute-invalid', 'claimId is not a string')
-      else if (knownClaimIds && !knownClaimIds.has(d.claimId)) bad('dispute-unknown-claim', `unknown claimId "${d.claimId}"`)
+      else if (knownClaimIds && !knownClaimIds.has(d.claimId)) {
+        if (d.interpretationId === undefined && interpretationIds.has(d.claimId)) {
+          targets?.push({ disputeId: label, kind: 'interpretation', id: d.claimId, via: 'claimId' })
+        } else bad('dispute-unknown-claim', `unknown claimId "${d.claimId}"`)
+      }
+    }
+    if (d.interpretationId !== undefined) {
+      if (typeof d.interpretationId !== 'string') bad('dispute-invalid', 'interpretationId is not a string')
+      else if (!interpretationIds.has(d.interpretationId)) bad('dispute-unknown-interpretation', `unknown interpretationId "${d.interpretationId}"`)
+      else targets?.push({ disputeId: label, kind: 'interpretation', id: d.interpretationId, via: 'interpretationId' })
     }
     const spanIssues = []
     const lists = []
@@ -800,7 +820,7 @@ function validateComparison(raw, compare, outClaims, outInterpretations, issues)
  */
 async function runDirected({
   stage, shape, dossier, context, procedurePath, provider, maxToolRounds, signal,
-  stageInputs, inputClaims, prior, cap, assessTargets, compare, reuse, skills, ruleInput,
+  stageInputs, inputClaims, inputInterpretationIds, prior, cap, assessTargets, compare, reuse, skills, ruleInput,
 }) {
   const result = newResult(stage)
   result.input = inputProvenance(dossier, context, stageInputs)
@@ -866,8 +886,11 @@ async function runDirected({
     return result
   }
 
-  const out = run.final
+  const normalized = normalizeEvidenceRefs(dossier, run.final, { catalog: ruleInput ? buildEvidenceCatalog(ruleInput) : undefined })
+  const out = normalized.output
   const issues = result.issues
+  if (normalized.record !== null) result.evidenceReferences = normalized.record
+  issues.push(...normalized.issues)
   if (run.truncated) {
     issues.push({ code: 'truncated', message: 'provider output was truncated; later parts may not have been read' })
   }
@@ -1116,9 +1139,13 @@ async function runDirected({
     for (const c of (shape === 'reconcile' ? result.claims : inputClaims) ?? []) {
       if (isObject(c) && typeof c.id === 'string') known.add(c.id)
     }
-    const part = validateDisputes(dossier, disputes, known, issues)
+    const knownInterpretations = new Set(inputInterpretationIds ?? [])
+    if (shape === 'reconcile') for (const x of result.interpretations ?? []) if (isObject(x) && typeof x.id === 'string') knownInterpretations.add(x.id)
+    const disputeTargets = []
+    const part = validateDisputes(dossier, disputes, known, issues, '', knownInterpretations, disputeTargets)
     result.disputes = part.disputes
     result.unverifiedDisputeIds = part.unverifiedDisputeIds
+    if (disputeTargets.length > 0) result.disputeTargets = disputeTargets
 
     // SM2 explicit semantic contrast. Targets are the claims / interpretations this stage stands
     // behind (reconciliation: its FINAL ones; challenge: the ones it was given). Host checks identity,
@@ -1231,11 +1258,40 @@ function failEarly(stage, code, message) {
   return r
 }
 
-/** Validate caller-supplied claims against the sources. Returns normalized copy + issues. */
+/**
+ * Validate caller-supplied claims against the sources. `claims` is the TRUSTED subset: only claims whose
+ * evidence verified, with dependency references to withheld claims removed. Withheld claims stay with
+ * their producer (and are listed in `rejected` and the input-claim-invalid issues); they are never forwarded.
+ */
 function prepareInputClaims(dossier, claims, context) {
   const issues = []
   const part = validateClaims(dossier, claims, context, issues, 'input-')
-  return { claims: part.claims, issues }
+  const rejected = []
+  const trusted = []
+  part.claims.forEach((c, i) => (part.validFlags?.[i] === false ? rejected : trusted).push(c))
+  const withheldIds = new Set(rejected.filter((c) => isObject(c) && typeof c.id === 'string').map((c) => c.id))
+  for (const c of trusted) {
+    if (isObject(c) && Array.isArray(c.dependsOnClaimIds)) {
+      const gone = c.dependsOnClaimIds.filter((id) => withheldIds.has(id))
+      if (gone.length > 0) {
+        c.dependsOnClaimIds = c.dependsOnClaimIds.filter((id) => !withheldIds.has(id))
+        issues.push({ code: 'input-dependency-withheld', message: `claim ${c.id}: dependency on withheld claim(s) ${gone.join(', ')} removed from forwarded input` })
+      }
+    }
+  }
+  return { claims: trusted, rejected, withheldIds, issues }
+}
+
+/** Drop references to withheld claims from forwarded interpretations (traceable through an issue). */
+function pruneInterpretations(list, withheldIds, cap) {
+  if (withheldIds.size === 0) return list
+  return list.map((x) => {
+    if (!isObject(x) || !Array.isArray(x.claimIds)) return x
+    const gone = x.claimIds.filter((id) => withheldIds.has(id))
+    if (gone.length === 0) return x
+    cap.push({ code: 'input-interpretation-reference-withheld', message: `interpretation ${x.id}: reference to withheld claim(s) ${gone.join(', ')} removed from forwarded input` })
+    return { ...x, claimIds: x.claimIds.filter((id) => !withheldIds.has(id)) }
+  })
 }
 
 /**
@@ -1246,6 +1302,24 @@ function readObligationInput(raw, cap) {
   const r = normalizeObligationInputs(raw)
   for (const is of r.issues) cap.push({ code: `input-${is.code}`, message: is.message })
   return r.items
+}
+
+const idsOf = (list) => (Array.isArray(list) ? list : []).filter((x) => isObject(x) && typeof x.id === 'string' && x.id !== '').map((x) => x.id)
+
+/**
+ * Exact lists of what a dispute may point at (DATA for the challenger and the reconciler). Claim ids and
+ * interpretation ids are separate namespaces: a dispute about a claim uses `claimId`, one about an effective
+ * interpretation uses `interpretationId`, and an id is never moved from one list to the other.
+ */
+function disputeTargetsInput(claims, interpretations) {
+  const claimIds = idsOf(claims)
+  const interpretationIds = idsOf(interpretations)
+  if (claimIds.length === 0 && interpretationIds.length === 0) return null
+  return {
+    claimIds,
+    interpretationIds,
+    note: 'A dispute names what it concerns with claimId (one of claimIds) or interpretationId (one of interpretationIds). An interpretation id is never a claimId. Copy the id exactly.',
+  }
 }
 
 const base = (a) => ({
@@ -1361,12 +1435,12 @@ export async function runOmissionReview(a) {
   if (!Array.isArray(a?.claims)) return failEarly(OMISSION_STAGE, 'claims-input-invalid', 'claims must be an array')
   const input = prepareInputClaims(a.dossier, a.claims, a.context)
   const cap = [...input.issues]
-  const stageInputs = [{ name: 'claims', value: clone(a.claims) }]
+  const stageInputs = [{ name: 'claims', value: clone(input.claims) }]
 
   let interpretations = []
   if (a.interpretations !== undefined) {
     if (Array.isArray(a.interpretations)) {
-      interpretations = clone(a.interpretations)
+      interpretations = pruneInterpretations(clone(a.interpretations), input.withheldIds, cap)
       const known = new Set(input.claims.filter((c) => isObject(c) && typeof c.id === 'string').map((c) => c.id))
       for (const is of validateInterpretations(a.dossier, interpretations, { knownClaimIds: known, context: a.context }).issues) {
         cap.push({ code: `input-${is.code}`, message: is.message })
@@ -1429,7 +1503,7 @@ export async function runChallengeReview(a) {
   let interpretations = []
   if (a.interpretations !== undefined) {
     if (Array.isArray(a.interpretations)) {
-      interpretations = clone(a.interpretations)
+      interpretations = pruneInterpretations(clone(a.interpretations), input.withheldIds, cap)
       const known = new Set(input.claims.filter((c) => isObject(c) && typeof c.id === 'string').map((c) => c.id))
       for (const is of validateInterpretations(a.dossier, interpretations, { knownClaimIds: known, context: a.context }).issues) {
         cap.push({ code: `input-${is.code}`, message: is.message })
@@ -1444,9 +1518,11 @@ export async function runChallengeReview(a) {
     claimOrigins: a.claimOrigins,
     interpretationOrigins: a.interpretationOrigins,
   })
-  const stageInputs = [{ name: 'claims', value: clone(a.claims) }]
+  const stageInputs = [{ name: 'claims', value: clone(input.claims) }]
   if (interpretations.length > 0) stageInputs.push({ name: 'interpretations', value: clone(interpretations) })
   if (targets.length > 0) stageInputs.push({ name: 'targets', value: clone(targets) })
+  const disputeTargets = disputeTargetsInput(input.claims, interpretations)
+  if (disputeTargets !== null) stageInputs.push({ name: 'disputeTargets', value: disputeTargets })
   const carried = readObligationInput(a.obligations, cap)
   if (carried.length > 0) stageInputs.push({ name: 'obligations', value: obligationStageView(carried) })
   const challengeResult = await runDirected({
@@ -1456,6 +1532,7 @@ export async function runChallengeReview(a) {
     shape: 'disputes',
     stageInputs,
     inputClaims: input.claims,
+    inputInterpretationIds: idsOf(interpretations),
     assessTargets: targets,
     cap,
   })
@@ -1474,7 +1551,7 @@ export async function reconcileReview(a) {
   const chDisputes = Array.isArray(ch.disputes) ? clone(ch.disputes) : []
   const chPremises = Array.isArray(ch.missingPremises) ? clone(ch.missingPremises) : []
   const known = new Set(input.claims.filter((c) => isObject(c) && typeof c.id === 'string').map((c) => c.id))
-  validateDisputes(a.dossier, chDisputes, known, cap, 'input-')
+  validateDisputes(a.dossier, chDisputes, known, cap, 'input-', new Set(idsOf(a.interpretations)))
   if (ch.status !== 'complete') {
     cap.push({ code: 'challenge-not-complete', message: `challenge status is "${String(ch.status)}"; reconciliation cannot be complete` })
   }
@@ -1501,7 +1578,7 @@ export async function reconcileReview(a) {
   let earlierInterpretations = []
   if (a.interpretations !== undefined) {
     if (Array.isArray(a.interpretations)) {
-      earlierInterpretations = clone(a.interpretations)
+      earlierInterpretations = pruneInterpretations(clone(a.interpretations), input.withheldIds, cap)
       const known = new Set(input.claims.filter((c) => isObject(c) && typeof c.id === 'string').map((c) => c.id))
       for (const is of validateInterpretations(a.dossier, earlierInterpretations, { knownClaimIds: known, context: a.context }).issues) {
         cap.push({ code: `input-${is.code}`, message: is.message })
@@ -1511,10 +1588,12 @@ export async function reconcileReview(a) {
     }
   }
   const stageInputs = [
-    { name: 'claims', value: clone(a.claims) },
+    { name: 'claims', value: clone(input.claims) },
     { name: 'challenge', value: challengeInput },
   ]
   if (earlierInterpretations.length > 0) stageInputs.push({ name: 'interpretations', value: clone(earlierInterpretations) })
+  const disputeTargets = disputeTargetsInput(input.claims, earlierInterpretations)
+  if (disputeTargets !== null) stageInputs.push({ name: 'disputeTargets', value: disputeTargets })
 
   // K16.2: the obligations being carried. Derived from what this call itself received (so legacy callers
   // and legacy outputs stay conservative), merged with the engine's richer ledger when supplied (stage

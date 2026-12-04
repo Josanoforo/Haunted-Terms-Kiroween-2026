@@ -308,6 +308,20 @@ export function buildOutputIndex({ claims, disputes, premises, interpretations }
 
 // ------------------------------------------------------------ tracker
 
+/** Compact `to` value: "the place this obligation came from". */
+export const OWNER_TOKEN = '@owner'
+
+function ownerTarget(item, idx) {
+  if (!item) return null
+  if (item.kind === 'missing-premise' && idx.targets.has(premiseKey(item.original))) return premiseKey(item.original)
+  for (const o of item.origins ?? []) {
+    if (!o || o.ownerId === undefined) continue
+    if (o.partId !== undefined && idx.targets.has(`${o.ownerId}#${o.partId}`)) return `${o.ownerId}#${o.partId}`
+    if (idx.targets.has(o.ownerId)) return o.ownerId
+  }
+  return null
+}
+
 /**
  * One reconciliation's continuity state. `checkEvidence(list, label, issues, code)` must return true when
  * every span resolves against the original sources (it appends problems to `issues`).
@@ -348,6 +362,18 @@ export function createContinuityTracker({ stage, inputs, rawLinks, outputIndex, 
         else to = [...new Set(raw.to)]
       }
       if (NEEDS_TARGET.has(relation) && to.length === 0) bad('continuity-target-missing', `a "${relation}" link must name where the meaning now is (to)`)
+      // Compact reference: '@owner' names the place the obligation came from (its claim, interpretation part,
+      // dispute or exact premise text), resolved by identity only and only if that place exists in this output.
+      to = to.flatMap((t) => {
+        if (t !== OWNER_TOKEN) return [t]
+        const target = from === undefined ? null : ownerTarget(byRef.get(from), outputIndex)
+        if (target === null) {
+          bad('continuity-target-unknown', `to "${OWNER_TOKEN}" names no place: the obligation's owner is not in this stage's output`)
+          return []
+        }
+        return [target]
+      })
+      to = [...new Set(to)]
       for (const t of to) if (!outputIndex.targets.has(t)) bad('continuity-target-unknown', `to "${clip(t, 120)}" names nothing in this stage's output`)
       const evidence = raw.evidence
       if (evidence !== undefined) {
@@ -471,10 +497,16 @@ export function createContinuityTracker({ stage, inputs, rawLinks, outputIndex, 
         else {
           rec = retainedRecord(item, 'obligation-unlinked')
           rec.retained.where = 'continuity-record'
-          issues.push({
-            code: 'obligation-unlinked',
-            message: `${item.kind} ${ref6(item)} is not present in the same form in the output and has no attributable link or sourced resolution; it stays in the continuity record. This is uncertain linkage, not demonstrated loss of meaning.`,
-          })
+          if (rec.state === 'declared-unresolved') {
+            // An explicit, structurally valid statement by the stage that this obligation stays open is an
+            // accounted-for decision (the original stays in the continuity record). It is not uncertain linkage.
+            rec.retained.code = 'declared-unresolved'
+          } else {
+            issues.push({
+              code: 'obligation-unlinked',
+              message: `${item.kind} ${ref6(item)} is not present in the same form in the output and has no attributable link or sourced resolution; it stays in the continuity record. This is uncertain linkage, not demonstrated loss of meaning.`,
+            })
+          }
         }
       }
       if (f) rec.flags = clone(f)

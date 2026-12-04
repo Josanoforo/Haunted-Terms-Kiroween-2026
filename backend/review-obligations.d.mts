@@ -125,3 +125,4 @@ export function createContinuityTracker(args: {
   checkEvidence: (list: unknown, label: string, issues: { code: string; message: string }[], code: string) => boolean
   issues: { code: string; message: string }[]
 }): ContinuityTracker
+export const OWNER_TOKEN: '@owner'

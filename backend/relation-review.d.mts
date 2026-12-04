@@ -207,6 +207,8 @@ export interface RelationReviewResult {
   missingPremises: unknown[];
   extra: { [key: string]: unknown };
   visualEvidence?: VisualEvidenceRecord;
+  /** Citations the host completed or expanded from compact references (see evidence-refs.mjs). */
+  evidenceReferences?: import('./evidence-refs.mjs').EvidenceReferenceRecord;
   truncated: boolean;
   toolRounds: number;
   providerCalls: number;

@@ -44,6 +44,7 @@ import { runReviewStage } from './review-stage.mjs';
 import { attachVisualEvidence, evidenceKey, resolveEvidence } from './visual-evidence.mjs';
 import { buildPropositions, digestOf } from './propositions.mjs';
 import { retrieveCandidates } from './retrieval.mjs';
+import { buildEvidenceCatalog, normalizeEvidenceRefs } from './evidence-refs.mjs';
 
 export const RELATION_STAGE = 'directed-relations';
 export const RELATION_POLICY_ID = 'ht-relations/2';
@@ -156,6 +157,11 @@ function shapeWork({ ledger, retrieval, policy, extraInput, extraRecord }) {
               })),
             },
             digest: retrieval.trace.digest,
+          },
+          accounting: {
+            candidateIds: candidates.map((c) => c.candidateId),
+            rule:
+              'Every candidateId above must end in exactly one of two places: in the candidateIds of a relation whose counterpart evidence is that candidate\'s passage and whose rule evidence is the text of the proposition it was retrieved for (ruleRef), or in coverage.skipped as {"candidateId": ..., "reason": ...} or, for several candidates with the same reason, {"candidateIds": [...], "reason": ...}. A candidate in neither counts as not evaluated. To cite a candidate\'s passage or a proposition\'s quoted text without copying offsets, put {"ref": "<candidateId>"} or {"ref": "<proposition ref>"} as an evidence entry: the host replaces it with the exact verified span. You still decide the relation, scope and conditions.',
           },
           note:
             'Candidates are a bounded selection of passages of the supplied sources: a lexical selection plus the targets of explicit references found in the quotes of a proposition (viaReference). A candidate is not proof of a relation, of a shared actor, event, plan, service, period or version, and a missing candidate is not proof of absence. A reference edge shows that a quoted text names a part such as an annex, not that the part covers the same case; when several destinations carry the label (resolution "ambiguous") the host chose none, and a label with no destination is "unresolved". When a reference names a version (requiredVersion), only a destination that verifiably carries it is offered; if none does, the edge is "unresolved" with its reason and the rejected destinations are listed, never substituted; a version qualifier that is explicit but that the host does not understand also leaves the edge unresolved (reason "version-qualifier-not-understood"). An edge whose referenceKind is "document-title-name" names a supplied document by its title instead of a part label; several documents with that name make it "ambiguous". An edge whose link.kind is "back-reference-to-rule-clause" was found in a sentence outside the rule\'s cited text that quotes the rule\'s clause label; link keeps the exact quotes of that chain and is a documentary link, not a finding about scope. The complete sources and tools remain available.',
@@ -566,8 +572,17 @@ export function validateRelations(dossier, out, supplied, stageIssues) {
   const cov = isObject(out.coverage) ? out.coverage : null;
   if (out.coverage !== undefined && cov === null) stageIssues.push({ code: 'relation-coverage-malformed', message: 'coverage is not an object' });
   if (cov !== null && Array.isArray(cov.skipped)) {
+    const seenSkip = new Set();
     for (const s of cov.skipped) {
-      if (isObject(s) && typeof s.candidateId === 'string' && candidateIds.has(s.candidateId) && isNonEmptyString(s.reason)) skipped.push({ candidateId: s.candidateId, reason: s.reason });
+      if (!isObject(s) || !isNonEmptyString(s.reason)) continue;
+      // Compact form: one reason for several candidates. Each id is still checked against what was supplied.
+      const named = typeof s.candidateId === 'string' ? [s.candidateId] : Array.isArray(s.candidateIds) ? s.candidateIds.filter((x) => typeof x === 'string') : [];
+      for (const id of named) {
+        if (candidateIds.has(id) && !seenSkip.has(id)) {
+          seenSkip.add(id);
+          skipped.push({ candidateId: id, reason: s.reason });
+        }
+      }
     }
   }
   const accounted = new Set([...judged, ...skipped.map((s) => s.candidateId)]);
@@ -649,8 +664,11 @@ export async function runRelationReview({ dossier, context, procedurePath = RELA
     result.status = stage.status;
     return result;
   }
-  const out = stage.final;
+  const normalized = normalizeEvidenceRefs(dossier, stage.final, { catalog: buildEvidenceCatalog(input) });
+  const out = normalized.output;
   const issues = result.issues;
+  if (normalized.record !== null) result.evidenceReferences = normalized.record;
+  issues.push(...normalized.issues);
   if (stage.truncated) issues.push({ code: 'truncated', message: 'provider output was truncated; later parts may not have been read' });
   const v = validateRelations(dossier, out, { propositions: input.propositions, candidates: input.candidates }, issues);
   result.relations = v.relations;

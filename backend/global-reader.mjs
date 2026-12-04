@@ -22,6 +22,7 @@ import { buildClaimGraph } from './claim-graph.mjs'
 import { runReviewStage } from './review-stage.mjs'
 import { normalizeInterpretationOutput } from './interpretation-stage.mjs'
 import { attachVisualEvidence } from './visual-evidence.mjs'
+import { normalizeEvidenceRefs } from './evidence-refs.mjs'
 
 export const GLOBAL_STAGE = 'global-review'
 export const DEFAULT_PROCEDURE_PATH = fileURLToPath(new URL('./procedures/global-reader.v1.json', import.meta.url))
@@ -197,8 +198,11 @@ export async function runGlobalReview({ dossier, context, procedurePath, provide
     return result
   }
 
-  const out = stage.final
+  const normalized = normalizeEvidenceRefs(dossier, stage.final)
+  const out = normalized.output
   const issues = result.issues
+  if (normalized.record !== null) result.evidenceReferences = normalized.record
+  issues.push(...normalized.issues)
   if (stage.truncated) {
     issues.push({ code: 'truncated', message: 'provider output was truncated; later parts may not have been read' })
   }
