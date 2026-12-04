@@ -47,6 +47,11 @@ export const MODEL_CONTEXT_PROFILES = Object.freeze({
     maxOutputTokens: 128_000,
     provenance: 'platform.claude.com/docs/en/models/sonnet-5-5/overview, 1M context / 128K max output, read 2026-11-14',
   }),
+  'claude-haiku-5-5': Object.freeze({
+    contextTokens: 1_000_000,
+    maxOutputTokens: 128_000,
+    provenance: 'platform.claude.com/docs/en/models/haiku-5-5/overview, 1M context / 128K max output',
+  }),
 });
 
 const isPosInt = (v) => Number.isInteger(v) && v > 0;

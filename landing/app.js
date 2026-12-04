@@ -2,11 +2,34 @@
 
 const entrance = document.getElementById('entrance-audio');
 const soundSwitch = document.getElementById('house-sound');
-let enabled = true;
+const SOUND_KEY = 'ht-house-sound';
+function storedSound() { try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch { return true; } }
+function storeSound(value) { try { localStorage.setItem(SOUND_KEY, value ? 'on' : 'off'); } catch {} }
+let enabled = storedSound();
 let entranceStarted = false;
-let clickIndex = 0;
 let currentCue;
-const cues = ['hinge', 'whisper', 'wood'].map(name => new Audio('assets/click-' + name + '.wav'));
+const cues = {};
+for (const name of ['wood', 'hinge', 'whisper']) { cues[name] = new Audio('assets/click-' + name + '.wav'); cues[name].preload = 'auto'; }
+// wood = select/confirm, hinge = open/details/navigate to a section, whisper = close/back.
+function cueFor(target) {
+  const summary = target.closest('summary');
+  if (summary) return summary.parentElement.open ? 'whisper' : 'hinge';
+  if (target.closest('.back, #close-reading')) return 'whisper';
+  if (target.closest('a, summary')) return 'hinge';
+  const label = (target.closest('button')?.textContent || '').trim();
+  if (/^(back|close|cancel|dismiss)\b/i.test(label)) return 'whisper';
+  if (/^(open|show|details|more)\b/i.test(label)) return 'hinge';
+  return 'wood';
+}
+function playCue(name) {
+  for (const cue of Object.values(cues)) cue.pause();
+  currentCue = cues[name];
+  currentCue.currentTime = 0;
+  currentCue.volume = 0.32;
+  currentCue.play().catch(() => {});
+}
+soundSwitch.textContent = enabled ? 'Sound on' : 'Sound off';
+soundSwitch.setAttribute('aria-pressed', String(enabled));
 
 function startEntrance() {
   if (!enabled || entranceStarted || document.hidden) return;
@@ -22,6 +45,7 @@ document.addEventListener('play', event => {
 }, true);
 soundSwitch.addEventListener('click', () => {
   enabled = !enabled;
+  storeSound(enabled);
   soundSwitch.textContent = enabled ? 'Sound on' : 'Sound off';
   soundSwitch.setAttribute('aria-pressed', String(enabled));
   if (enabled) startEntrance();
@@ -31,14 +55,19 @@ soundSwitch.addEventListener('click', () => {
   }
 });
 document.addEventListener('click', event => {
-  if (!enabled || event.target.closest('audio, #house-sound, button[data-resident], #next-resident, #previous-resident') || document.hidden) return;
+  const target = event.target instanceof Element ? event.target.closest('a, button, summary, [role="button"]') : null;
+  if (!enabled || !event.isTrusted || !target || target.disabled || target.getAttribute('aria-disabled') === 'true' ||
+      target.closest('audio, #house-sound, button[data-resident], #next-resident, #previous-resident') || document.hidden) return;
   startEntrance();
-  currentCue?.pause();
-  currentCue = cues[clickIndex++ % cues.length];
-  currentCue.currentTime = 0;
-  currentCue.volume = 0.32;
-  currentCue.play().catch(() => {});
+  playCue(cueFor(target));
 }, true);
+window.addEventListener('storage', event => {
+  if (event.key !== SOUND_KEY) return;
+  enabled = storedSound();
+  soundSwitch.textContent = enabled ? 'Sound on' : 'Sound off';
+  soundSwitch.setAttribute('aria-pressed', String(enabled));
+  if (!enabled) { document.querySelectorAll('audio').forEach(track => track.pause()); }
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     entrance.pause();

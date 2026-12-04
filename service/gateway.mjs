@@ -340,7 +340,8 @@ function inside(root, file) { return file.startsWith(root + path.sep); }
 const readerIndex = await readFile(path.join(files, 'index.html'), 'utf8');
 function readerPage(review) {
   const config = JSON.stringify({ schema: 'ht-runtime/1', review, lang: 'en', entry: 'dossier' }).replace(/</g, '\\u003c');
-  const tag = '<script type="application/json" id="ht-runtime-config">' + config + '</script>';
+  const tag = '<script type="application/json" id="ht-runtime-config">' + config + '</script>'
+    + '<script defer src="/assets/reader-cues.js"></script>';
   let html = readerIndex.replace(/<html([^>]*)\blang="[^"]*"/, '<html$1lang="en"');
   html = html.includes('</head>') ? html.replace('</head>', tag + '</head>') : tag + html;
   return Buffer.from(html);

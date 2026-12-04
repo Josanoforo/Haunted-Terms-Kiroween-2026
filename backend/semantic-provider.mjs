@@ -81,6 +81,13 @@ export const SEMANTIC_PRICE_TABLE = Object.freeze({
     version: 'builtin-2026-11-14.2', input: 2e-6, output: 10e-6, cacheWrite: 2.5e-6, cacheRead: 0.1e-6,
     provenance: 'platform.claude.com/docs/en/models/sonnet-5-5/overview, standard cache read USD0.10/MTok, read 2026-11-14',
   }),
+  // Opt-in profile (HT_ANALYSIS_MODEL). Conservative maximum high-tier prices, intentionally higher than
+  // short-request rates, applied to every reservation and settlement. 1-hour cache write resolves to
+  // 2 x input = USD 1/MTok in resolvePrices.
+  'claude-haiku-5-5': Object.freeze({
+    version: 'builtin-2026-12-04', input: 0.5e-6, output: 2.5e-6, cacheWrite: 0.625e-6, cacheRead: 0.05e-6,
+    provenance: 'conservative maximum high-tier prices; platform.claude.com/docs/en/models/haiku-5-5/overview',
+  }),
 })
 
 const TOOL_BY_NAME = new Map(TOOL_DEFINITIONS.map((t) => [t.name, t]))

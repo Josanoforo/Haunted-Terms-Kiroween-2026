@@ -158,6 +158,10 @@ const RAW_DIR = process.env.HT_RAW_DIR ? resolve(process.env.HT_RAW_DIR) : resol
 const MODEL_PRICES = {
   'claude-opus-5-5': { in: 4 / 1_000_000, out: 20 / 1_000_000 },
   'claude-sonnet-5-5': { in: 2 / 1_000_000, out: 10 / 1_000_000 },
+  // Opt-in only (selected explicitly through HT_ANALYSIS_MODEL; not in the fixed allow-list below).
+  // Conservative maximum high-tier rate, intentionally above short-request rates.
+  // Source: platform.claude.com/docs/en/models/haiku-5-5/overview
+  'claude-haiku-5-5': { in: 0.5 / 1_000_000, out: 2.5 / 1_000_000 },
 }
 // Default/fallback price = Opus (the most expensive, so reservations stay
 // conservative if a model id is ever missing from the table).

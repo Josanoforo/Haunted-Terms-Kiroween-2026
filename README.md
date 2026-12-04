@@ -20,3 +20,9 @@ The landing page is in `landing/`, the Preact reader in `src/`, the gateway in `
 Kiro CLI developed the reader and gateway through scoped assignments and regression checks. The release specifications and project steering are under `.kiro/`. The hosted demo additionally supports explicit private saving and optional assisted review. Those modes require operator-managed server configuration and persistent storage. Supply any provider credentials privately at runtime.
 
 The repository includes the MIT license and the bundled font licenses.
+
+## Hosted demo
+
+The landing page and reader share a Sound on/off preference. Selecting an action plays a wooden tap, opening a topic plays a hinge, and closing it or returning plays a paper rustle. Muting the interface also works across both reader modes.
+
+The hosted assisted reader opts into `claude-haiku-5-5` with `HT_ANALYSIS_MODEL` and sets `HT_MAX_OUTPUT_TOKENS=32768`. Its USD 25 cumulative cap is enforced by one writer using a persistent spend ledger. A review can report partial results. Local reading runs without model credit.
