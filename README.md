@@ -25,6 +25,9 @@ Kiro CLI developed the reader and gateway through scoped assignments and regress
 
 The repository includes the MIT license and the bundled font licenses.
 
+## Five-wave reader workflow
+
+The reader starts with a local analysis in your browser. Wave 1 turns import and results into a house scene with one door per topic. Wave 2 remembers which passages you opened in each room. Wave 3 adds a **Read the exception** reveal where the sources tie a rule or fee to an exception in explicit words. Wave 4 adds **Bring a guide**, an optional consent step: the guide receives the selected sources only after you press **Send selected sources for AI review**, and the invitation lists which sources are and are not sent. Wave 5 adds **Open questions**, a dark room that shows the sources examined, a concrete question, the literal passage with open-in-original and return, and a copy action. Its automatic check raises a question only when a fee is charged and no included source gives an amount, rate, schedule or formula. Then it says "We didn’t find an explicit answer in these sources." and does not claim exhaustive absence. A question you write yourself is marked Not checked. A source with no extractable text, or a review that did not finish, is reported as such.
 ## Hosted demo
 
 The landing page and reader share a Sound on/off preference. Selecting an action plays a wooden tap, opening a topic plays a hinge, and closing it or returning plays a paper rustle. Muting the interface also works across both reader modes.

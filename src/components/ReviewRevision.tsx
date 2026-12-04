@@ -26,7 +26,10 @@
  * Model text is untrusted and only ever rendered as text nodes.
  */
 
-import { Fragment } from 'preact'
+import { Fragment, createContext } from 'preact'
+import { useContext, useState } from 'preact/hooks'
+import { oq } from '../lib/open-questions-locale'
+import { copyToClipboard } from './OpenQuestions'
 import type { Lang } from '../lib/locale'
 import { rt } from '../lib/review-locale'
 import { sl, SEMANTIC_KEYS, type SemanticKey } from '../lib/review-semantic-locale'
@@ -619,6 +622,38 @@ function BlockedList({ items, lang }: { items: BlockedInput[]; lang: Lang }) {
   )
 }
 
+/** What the assisted review received and how it ended; lets each question say so when copied. */
+interface ReviewScope {
+  state: string
+  sources: readonly string[]
+}
+const ReviewScopeContext = createContext<ReviewScope | null>(null)
+
+function ReviewCopy({ question, outcome, n }: { question: string; outcome: string; n: number }) {
+  const scope = useContext(ReviewScopeContext)
+  const [msg, setMsg] = useState('')
+  const body = [
+    `Question: ${question}`,
+    `Source: assisted review (state: ${scope !== null ? scope.state : 'unknown'}). The answer below is what the review retained, not a verified finding.`,
+    `Outcome: ${outcome}`,
+    ...(scope !== null && scope.sources.length > 0 ? [`Sources the review received: ${scope.sources.join('; ')}`] : []),
+  ].join('\n')
+  return (
+    <p>
+      <button
+        type="button"
+        class="btn btn--secondary btn--sm"
+        data-ht-oq-copy=""
+        data-ht-oq-review-copy=""
+        aria-label={`${oq('oq.review.copy.aria')} ${n}`}
+        onClick={() => void copyToClipboard(body).then((ok) => setMsg(ok ? oq('oq.copy.done', { n }) : oq('oq.copy.fail')))}
+      >
+        {oq('oq.review.copy')}
+      </button>
+      <span class="note" role="status" aria-live="polite" data-ht-oq-live=""> {msg}</span>
+    </p>
+  )
+}
 function InvestigationCard({ r, n, lang }: { r: InvestigationRow; n: number; lang: Lang }) {
   const outcome =
     r.outcome === null
@@ -631,6 +666,7 @@ function InvestigationCard({ r, n, lang }: { r: InvestigationRow; n: number; lan
       <div class="ev-field">
         <h5 class="ev-label">{sl(lang, 'rev.inv.question')}</h5>
         <p class="ev-text">{r.question !== null ? r.question : r.taskId}</p>
+        {r.question !== null && <ReviewCopy question={r.question} outcome={outcome} n={n} />}
       </div>
       {r.reason !== null && (
         <div class="ev-field">
@@ -762,14 +798,36 @@ function ProcedureRow({ r, lang }: { r: RuntimeProcedureRow; lang: Lang }) {
   )
 }
 
-export function ReviewOpenPoints({ panel, lang }: { panel: RevisionPanelView; lang: Lang }) {
-  if (!panel.showQuestions) return null
+export function ReviewOpenPoints({ panel, lang, review }: { panel: RevisionPanelView; lang: Lang; review?: ReviewScope }) {
+  const ended = review === undefined ? null : review.state === 'completed' ? 'completed' : review.state === 'failed' || review.state === 'cancelled' || review.state === 'outcome-unknown' ? 'failed' : 'incomplete'
+  const statusNote =
+    review === undefined || ended === null ? null : (
+      <Fragment>
+        <p class={ended === 'completed' ? 'note' : 'note ev-warning'} role="note" data-ht-oq-review-status={ended}>
+          {oq(('oq.review.status.' + ended) as 'oq.review.status.completed', { state: review.state })}
+        </p>
+        {review.sources.length > 0 && (
+          <p class="note" data-ht-oq-review-sources="">{oq('oq.review.sources')}: <span class="review-literal">{review.sources.join(' · ')}</span></p>
+        )}
+      </Fragment>
+    )
+  if (!panel.showQuestions) {
+    // Honest empty state: a review that did not finish retained no questions; that is not an answer.
+    return review !== undefined && ended !== 'completed' ? (
+      <section class="review-card paper-card on-paper ev-root sem-root rev-root" aria-labelledby="rev-q-heading" data-ht-oq-review-empty="">
+        <h2 id="rev-q-heading" class="review-h2" tabIndex={-1}>{sl(lang, 'rev.q.heading')}</h2>
+        {statusNote}
+      </section>
+    ) : null
+  }
   const o = panel.openCounts
   const showCounts = o.pendingEarlier + o.unresolvedObligations + o.optionalRequests > 0
   return (
+    <ReviewScopeContext.Provider value={review ?? null}>
     <section class="review-card paper-card on-paper ev-root sem-root rev-root" aria-labelledby="rev-q-heading">
       <h2 id="rev-q-heading" class="review-h2" tabIndex={-1}>{sl(lang, 'rev.q.heading')}</h2>
       <p class="note" role="note">{sl(lang, 'rev.q.lead')}</p>
+      {statusNote}
       {showCounts && (
         <p class="ev-text rev-open-summary">
           <strong>{sl(lang, 'rev.q.openSummary', { pending: o.pendingEarlier, unresolved: o.unresolvedObligations, requests: o.optionalRequests })}</strong>
@@ -793,5 +851,6 @@ export function ReviewOpenPoints({ panel, lang }: { panel: RevisionPanelView; la
         )}
       </details>
     </section>
+    </ReviewScopeContext.Provider>
   )
 }

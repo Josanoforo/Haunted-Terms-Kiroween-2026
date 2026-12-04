@@ -17,13 +17,17 @@
     cues[name] = audio;
   }
   function stopAll() { for (const cue of Object.values(cues)) cue.pause(); }
-  function play(name) {
+  function play(name, volume) {
     stopAll();
     const cue = cues[name];
     cue.currentTime = 0;
-    cue.volume = 0.32;
+    cue.volume = volume || 0.32;
     cue.play().catch(() => {});
   }
+  // Programmatic cue for the reader (e.g. a successful local read). Honors the Sound preference; never throws.
+  window.__htPlayCue = (name, volume) => {
+    try { if (enabled && !document.hidden && cues[name]) play(name, volume); } catch { /* audio unavailable */ }
+  };
 
   // wood = select/confirm, hinge = open/details/go to a section, whisper = close/back.
   const BACK = /^(back|close|cancel|dismiss|return|hide)\b/i;

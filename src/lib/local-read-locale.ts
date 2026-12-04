@@ -76,6 +76,13 @@ const M = {
     en: 'Order based on your words ({purposes}): topics and paragraphs that mention that idea are shown first. It reflects what you wrote as intended use, not a contractual finding or a conclusion about what it means. No paragraph was removed or changed; only the order differs.',
   },
 
+  'lr.door.heading': { es: 'Primera puerta: un pasaje para abrir', en: 'First door: a passage to open' },
+  'lr.door.note': {
+    es: 'El primer pasaje de esta lectura, tal como está en el original. No es un hallazgo.',
+    en: 'The first passage of this read, exactly as it is in the original. It is not a finding.',
+  },
+  'lr.door.none': { es: 'Esta lectura no encontró ningún pasaje que abrir en el original.', en: 'This read found no passage to open in the original.' },
+  'lr.busy.label': { es: 'Puerta cerrada: leyendo en este navegador', en: 'Closed door: reading in this browser' },
   'lr.results.heading': { es: 'Resultados de la lectura local', en: 'Local read results' },
   'lr.nav.label': { es: 'Temas de esta lectura', en: 'Topics in this read' },
   'lr.nav.intro': {

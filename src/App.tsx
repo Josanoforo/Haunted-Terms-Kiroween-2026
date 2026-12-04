@@ -33,6 +33,7 @@ import { buildReviewHtml, reviewExportFileName } from './lib/review-export'
 import type { ReviewDraft, ReviewEnvelope } from './lib/review-types'
 import { emptyDraft } from './lib/review-types'
 import { readRuntimeConfig } from './lib/runtime-config'
+import type { GuideSnapshot } from './lib/guide'
 
 /** D8: a safe export filename carrying the document label and the date, e.g.
  *  "haunted-terms-Dropbox-2026-11-09.html". The label is slugified to safe
@@ -285,11 +286,19 @@ export function App() {
     mainRef.current?.focus()
   }, [reviewView])
 
-  async function handlePrepareReview() {
+  // "Bring a guide": the snapshot the visitor confirmed, bound to the job it created. Ordinary sends clear it.
+  const [guideRun, setGuideRun] = useState<GuideSnapshot | null>(null)
+  async function handlePrepareReview(guide?: GuideSnapshot) {
     // The single explicit "Review documents" action: create then run, in sequence. The hook guards a
     // double click and discards anything that arrives after the user left; the job screen opens as soon
     // as the job exists (and the action is still current).
-    await review.reviewDocuments({ onReady: () => setReviewView('job') })
+    setGuideRun(guide ?? null)
+    await review.reviewDocuments({
+      onReady: (jobId) => {
+        if (guide !== undefined) setGuideRun({ ...guide, jobId })
+        setReviewView('job')
+      },
+    })
   }
   function handleReconnectReview() {
     // A private page, or a retained handle that has its own private-save entry, reopens the saved dossier on its
@@ -706,7 +715,7 @@ export function App() {
         handleProblem={review.handleProblem}
         linkPrevious={review.linkPrevious}
         onSetLinkPrevious={review.setLinkPrevious}
-        onPrepare={() => { void handlePrepareReview() }}
+        onPrepare={(guide) => handlePrepareReview(guide)}
         onReconnect={handleReconnectReview}
         onDiscardHandle={review.discardHandle}
         onBack={() => handleLeaveReview('none')}
@@ -755,6 +764,7 @@ export function App() {
             ? { kind: review.sendOutcome.kind, error: review.sendOutcome.error }
             : null
         }
+        guide={guideRun}
         onSave={() => { void review.saveSnapshot() }}
         snapshotStatus={review.snapshotStatus}
         onExport={handleExportLive}

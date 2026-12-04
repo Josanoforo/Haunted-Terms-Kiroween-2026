@@ -179,7 +179,7 @@ export interface UseReviewJob {
    * `onReady` is called once the job exists (and this action is still current), before the run request.
    * Resolves true when the job exists and is shown.
    */
-  reviewDocuments: (options?: { onReady?: () => void }) => Promise<boolean>
+  reviewDocuments: (options?: { onReady?: (jobId: string) => void }) => Promise<boolean>
   /** The user asked for this review to be linked to the previous one (only used if the input changed). */
   linkPrevious: boolean
   setLinkPrevious: (value: boolean) => void
@@ -591,7 +591,7 @@ export function useReviewJob(options: UseReviewJobOptions = {}): UseReviewJob {
     return true
   }
 
-  async function reviewDocuments(options: { onReady?: () => void } = {}): Promise<boolean> {
+  async function reviewDocuments(options: { onReady?: (jobId: string) => void } = {}): Promise<boolean> {
     // Same guard order as createReview: a second click while busy must not invalidate the first.
     if (busyRef.current !== null) return false
     setProblems([])
@@ -652,7 +652,7 @@ export function useReviewJob(options: UseReviewJobOptions = {}): UseReviewJob {
     setHandleNotSaved(!saved)
     apply(created.value, token, true)
     setMonitorStopped(null)
-    if (options.onReady) options.onReady()
+    if (options.onReady) options.onReady(created.value.job.id)
     // Start ONLY a pristine queued job. Anything already in progress / finished / unknown is shown as is.
     if (!canStartFresh(created.value)) {
       finish(token)

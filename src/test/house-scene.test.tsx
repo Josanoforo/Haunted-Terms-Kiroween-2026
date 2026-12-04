@@ -169,3 +169,78 @@ describe('import to results in the real DossierInput', () => {
     expect(document.querySelector('[data-ht-rooms]')).toBeNull()
   })
 })
+
+describe('wave 1: someone else has a key', () => {
+  type Cue = { __htPlayCue?: unknown }
+  const add = async (): Promise<void> => {
+    fireEvent.input(document.getElementById('review-composer-text') as HTMLTextAreaElement, { target: { value: SENTENCE } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add as a source' }))
+    await waitFor(() => expect(stage().dataset.htStage).toBe('ready'))
+  }
+  afterEach(() => {
+    delete (window as unknown as Cue).__htPlayCue
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the closed door only while busy, turns the key once on success, opens the first passage and returns focus', async () => {
+    const cue = vi.fn()
+    ;(window as unknown as Cue).__htPlayCue = cue
+    const fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+    render(<Harness />)
+    await add()
+    expect(document.querySelector('[data-ht-busy-door]')).toBeNull()
+    fireEvent.click(action('run'))
+    expect(stage().dataset.htStage).toBe('reading')
+    const door = document.querySelector('[data-ht-busy-door]') as HTMLElement
+    expect(door.getAttribute('aria-hidden')).toBe('true')
+    expect(door.querySelector('.house-scene__door-light')).not.toBeNull()
+    expect(cue).not.toHaveBeenCalled()
+    await waitFor(() => expect(stage().dataset.htStage).toBe('read'))
+    expect(document.querySelector('[data-ht-busy-door]')).toBeNull()
+    expect(cue).toHaveBeenCalledTimes(1)
+    expect(cue.mock.calls[0][0]).toBe('hinge')
+
+    const first = document.querySelector('[data-ht-first-door]') as HTMLElement
+    expect(first.dataset.htFirstDoorState).toBe('passage')
+    expect(first.textContent).toContain(SENTENCE)
+    const open = first.querySelector('[data-ht-first-door-open]') as HTMLButtonElement
+    expect(open.textContent).toBe('Open in original')
+    open.focus()
+    fireEvent.click(open)
+    const viewer = document.querySelector('[data-ht-local-original]') as HTMLElement
+    expect(viewer).not.toBeNull()
+    fireEvent.keyDown(viewer, { key: 'Escape' })
+    await waitFor(() => expect(document.activeElement).toBe(open))
+    expect(document.querySelector('[data-ht-local-original]')).toBeNull()
+    expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('never turns the key on failure', async () => {
+    const cue = vi.fn()
+    ;(window as unknown as Cue).__htPlayCue = cue
+    const spy = vi.spyOn(localRead, 'buildLocalRead').mockImplementationOnce(() => {
+      throw new Error('boom')
+    })
+    render(<Harness />)
+    await add()
+    fireEvent.click(action('run'))
+    await waitFor(() => expect(document.querySelector('[data-ht-local-error]')).not.toBeNull())
+    expect(cue).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-ht-busy-door]')).toBeNull()
+    spy.mockRestore()
+  })
+
+  it('says so when a read has no passage to open', async () => {
+    const empty = { documents: [], passages: [], groups: [], passageCount: 0 } as unknown as localRead.LocalRead
+    const spy = vi.spyOn(localRead, 'buildLocalRead').mockReturnValueOnce(empty)
+    render(<Harness />)
+    await add()
+    fireEvent.click(action('run'))
+    await waitFor(() => expect(stage().dataset.htStage).toBe('read'))
+    const first = document.querySelector('[data-ht-first-door]') as HTMLElement
+    expect(first.dataset.htFirstDoorState).toBe('none')
+    expect(first.querySelector('button')).toBeNull()
+    spy.mockRestore()
+  })
+})

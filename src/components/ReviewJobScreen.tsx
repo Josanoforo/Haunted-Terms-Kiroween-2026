@@ -20,6 +20,8 @@ import { AppHeader, StateFrame } from './BrandKit'
 import { ReviewEvidence, SourceNavContext, OriginalNavContext, stageName, type OriginalNav, type SourceNav } from './ReviewEvidence'
 import { ReviewFullReader } from './ReviewFullReader'
 import { ReviewStatusPanel, reviewPanelKind } from './ReviewStatusPanel'
+import { GuideComparisonPanel } from './BringGuide'
+import { snapshotBindsTo, type GuideSnapshot } from '../lib/guide'
 import '../styles/review-atmosphere.css'
 import { ReviewOriginalViewer } from './ReviewOriginalViewer'
 import { ReviewSourceOriginal } from './ReviewSourceOriginal'
@@ -98,6 +100,8 @@ interface Props {
   onExport?: () => void
   exportNote?: { ok: boolean; file?: string } | null
   retained?: RetainedViewProps
+  /** "Bring a guide": shown only when it belongs to exactly this job (same id, sources and texts). */
+  guide?: GuideSnapshot | null
   lang: Lang
   catalog: LocaleCatalog
   mainRef?: Ref<HTMLElement>
@@ -194,6 +198,7 @@ export function ReviewJobScreen({
   onExport,
   exportNote,
   retained,
+  guide,
   lang,
   mainRef,
   originalSources,
@@ -405,7 +410,7 @@ export function ReviewJobScreen({
   const revisionNode =
     rev !== null ? (
       <Fragment>
-        <ReviewOpenPoints panel={rev} lang={lang} />
+        <ReviewOpenPoints panel={rev} lang={lang} review={envelope !== null ? { state: envelope.job.state, sources: envelope.input.dossier.documents.map((d) => d.title) } : undefined} />
         <ReviewComparison
           panel={rev}
           lang={lang}
@@ -556,6 +561,9 @@ export function ReviewJobScreen({
               line={stateLine}
               label={rt(lang, 'job.state')}
             />
+          )}
+          {guide != null && !retained && envelope !== null && view !== null && snapshotBindsTo(guide, envelope) && (
+            <GuideComparisonPanel snapshot={guide} envelope={envelope} view={view} retained={false} lang={lang} />
           )}
           <nav class="review-pagenav" aria-label={rt(lang, 'job.nav.label')}>
             <ul class="review-pagenav__list">

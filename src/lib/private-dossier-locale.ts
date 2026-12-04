@@ -59,7 +59,7 @@ const P = {
   // ── Connected page: private save beside the separate assisted review
   'pd.side.disclosure': {
     es: 'Guardar y la revisión asistida son acciones separadas. Guardar no usa ningún proveedor de IA. Solo si pulsas «Revisar documentos» se envían las fuentes seleccionadas a este servidor y a un proveedor externo de IA.',
-    en: 'Saving and assisted review are separate actions. Saving uses no AI provider. Only if you press "Review documents" are the selected sources sent to this server and to an external AI provider.',
+    en: 'Saving and assisted review are separate actions. Saving uses no AI provider. Only if you press "Send selected sources for AI review" are the selected sources sent to this server and to an external AI provider.',
   },
   'pd.side.saveNote': {
     es: 'Guardar funciona aunque la revisión asistida no esté disponible. Un expediente guardado nunca inicia ni reanuda una revisión; para una revisión asistida, inicia una nueva con el botón de abajo.',

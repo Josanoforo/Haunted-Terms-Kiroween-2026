@@ -8,7 +8,9 @@
  * duplicated in the page unless the reader opens it in each place.
  */
 
-import { useMemo, useState } from 'preact/hooks'
+import { useMemo, useRef, useState } from 'preact/hooks'
+import { freshHall, inspect, roomProgress, statusText, type HallState } from '../lib/hall-progress'
+import { scrollIntoViewRM } from '../lib/reduced-motion'
 import type { Lang } from '../lib/locale'
 import type { LocalRead, LocalReadGroup, LocalReadPassage } from '../lib/local-read'
 import { clockOccurrences, compareClockRanges, formatClock, type ClockOccurrence } from '../lib/clock-ranges'
@@ -25,6 +27,11 @@ import { WindowsPanel } from './WindowsPanel'
 import { StartSchedulePanel } from './StartSchedulePanel'
 import { StartEndDutiesPanel } from './StartEndDutiesPanel'
 import { LocalExceptionPanel } from './LocalExceptionPanel'
+import { LookAgain, LookAgainContext } from './LookAgain'
+import { GuideOfferButton } from './BringGuide'
+import { OpenQuestions } from './OpenQuestions'
+import { oq } from '../lib/open-questions-locale'
+import { findLookAgain } from '../lib/look-again'
 import { LocalOriginalContext, LocalSourceViewer, OpenInOriginalButton, type LocalSourceView, type OriginalRequest } from './LocalSourceViewer'
 
 interface Props {
@@ -76,13 +83,23 @@ function citeOf(p: LocalReadPassage, lang: Lang, numberLocale: string): string {
       })
 }
 
-function Passage({ p, group, lang, numberLocale }: { p: LocalReadPassage; group: LocalReadGroup['topic']; lang: Lang; numberLocale: string }) {
-  const [open, setOpen] = useState(false)
+function Passage({ p, group, lang, numberLocale, startOpen, onInspect }: { p: LocalReadPassage; group: LocalReadGroup['topic']; lang: Lang; numberLocale: string; startOpen?: boolean; onInspect?: (p: LocalReadPassage, topic: LocalReadGroup['topic']) => void }) {
+  const [open, setOpen] = useState(startOpen === true)
   const topics = p.topics.map((t) => topicLabel(lang, t)).join(', ')
   const others = p.topics.filter((t) => t !== group).map((t) => topicLabel(lang, t)).join(', ')
   const cite = citeOf(p, lang, numberLocale)
   return (
-    <details class="local-read__passage" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+    <details
+      class="local-read__passage"
+      open={open}
+      data-ht-passage={p.key}
+      data-ht-passage-topic={group}
+      onToggle={(e) => {
+        const value = (e.currentTarget as HTMLDetailsElement).open
+        setOpen(value)
+        if (value) onInspect?.(p, group)
+      }}
+    >
       <summary>
         <span class="review-literal">{p.docTitle}</span>
         {' · '}
@@ -100,6 +117,8 @@ function Passage({ p, group, lang, numberLocale }: { p: LocalReadPassage; group:
             {p.text}
           </blockquote>
           <OpenInOriginalButton docId={p.docId} start={p.start} end={p.end} literal={p.text} topic={group} lang={lang} numberLocale={numberLocale} />
+          <LookAgain passage={p} topic={group} lang={lang} numberLocale={numberLocale} />
+          <GuideOfferButton passage={p} />
           <p class="note">
             {p.topics.length > 0
               ? lr(lang, 'lr.passage.context', { number: p.number, total: p.total, topics })
@@ -250,37 +269,74 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
   const numberLocale = lang === 'es' ? 'es-MX' : 'en-US'
   const sourceMap = useMemo(() => new Map((sources ?? []).map((s) => [s.id, s] as const)), [sources])
   const [view, setView] = useState<OriginalRequest | null>(null)
-  const ctx = useMemo(() => ({ sources: sourceMap, open: (req: OriginalRequest) => setView(req) }), [sourceMap])
+  // Reading progress per topic room: passage keys only, in memory, tied to this exact read object.
+  const [hall, setHall] = useState<HallState>(() => freshHall(read))
+  const hallRef = useRef(hall)
+  hallRef.current = hall.read === read ? hall : freshHall(read)
+  const topicKeys = useMemo(() => new Map(read.groups.map((g) => [g.topic as string, new Set(g.passages.map((p) => p.key))] as const)), [read])
+  const passageAt = useMemo(() => new Map(read.passages.map((p) => [`${p.docId}:${p.start}:${p.end}`, p.key] as const)), [read])
+  const markSeen = (topic: string, key: string): void => setHall((h) => inspect(h, read, topic, key, topicKeys.get(topic)))
+  const onInspect = (p: LocalReadPassage, topic: string): void => markSeen(topic, p.key)
+  const ctx = useMemo(
+    () => ({
+      sources: sourceMap,
+      open: (req: OriginalRequest) => {
+        // Opening from inside a topic room counts as inspecting that passage in that room only.
+        const key = req.topic !== undefined ? passageAt.get(`${req.docId}:${req.start}:${req.end}`) : undefined
+        if (req.topic !== undefined && key !== undefined) markSeen(req.topic, key)
+        setView(req)
+      },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [sourceMap, passageAt, topicKeys, read],
+  )
   const viewSource = view !== null ? sourceMap.get(view.docId) : undefined
   const closeView = (): void => {
     const trigger = view?.trigger ?? null
+    const topic = view?.topic
     setView(null)
     // The passage stays mounted (only hidden) while the viewer is open, so the trigger still exists.
     setTimeout(() => {
       if (trigger !== null && trigger.isConnected) {
         trigger.focus()
         trigger.scrollIntoView?.({ block: 'center' })
-      }
+      } else if (topic !== undefined && topic !== 'unclassified') resume(topic)
     }, 0)
   }
   // Presentation order only; identical to read.groups when the intent is blank or unsupported.
   const ordering = useMemo(() => orderByPurpose(read.groups, intent), [read, intent])
   const [open, setOpen] = useState<Record<string, boolean>>(() => defaultOpen({ ...read, groups: ordering.groups }))
   const setAll = (value: boolean): void => setOpen(Object.fromEntries(read.groups.map((g) => [g.topic, value])))
-  const goto = (topic: string): void => {
+  const progressOf = (topic: string) => roomProgress(hallRef.current, read, topic, topicKeys.get(topic) ?? new Set())
+  /** Opens the room and returns to its last inspected passage (focus + scroll), else to the room's summary. */
+  const resume = (topic: string): void => {
     setOpen((o) => ({ ...o, [topic]: true }))
-    // Once the group is open, move keyboard focus to its summary and bring it into view. Scrolling follows
-    // the page's scroll-behavior, which is instant under prefers-reduced-motion.
+    const last = progressOf(topic).last
+    // Once the group is open, move keyboard focus and bring it into view. Scrolling honours reduced motion.
     setTimeout(() => {
       const el = document.getElementById(`local-read-group-${topic}`)
       if (el === null) return
+      const target = last === undefined ? undefined : Array.from(el.querySelectorAll<HTMLElement>('[data-ht-passage]')).find((n) => n.getAttribute('data-ht-passage') === last)
+      if (target !== undefined) {
+        target.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true })
+        scrollIntoViewRM(target)
+        return
+      }
       el.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true })
       el.scrollIntoView?.({ block: 'start' })
     }, 0)
   }
+  const goto = resume
+  const goQuestions = (): void => {
+    const el = document.getElementById('local-read-questions')
+    el?.querySelector<HTMLElement>('#local-read-questions-heading')?.focus({ preventScroll: true })
+    scrollIntoViewRM(el)
+  }
   // Computed from this exact read only; the parent stops rendering the panel when the draft changes.
   const relations = useMemo(() => findLocalRelations(read.passages), [read])
   const windows = useMemo(() => findLocalWindows(read.passages), [read])
+  // Explicitly supported rule-to-exception links only (reuses the relation results above).
+  const lookAgain = useMemo(() => findLookAgain(read, { relations }), [read, relations])
   const visibleGroups = ordering.groups.filter((g) => g.passages.length > 0)
   // Route shown early in the results: the source(s) read and the topic(s) currently open. Display only.
   const openTopics = visibleGroups.filter((g) => open[g.topic] === true)
@@ -312,9 +368,14 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
       </p>
     ) : null
   const noteShownInFocus = focusPassage !== null || priority.length > 0
+  // The first actionable passage: the purpose-matched one, else the first priority passage, else the first
+  // passage of the first non-empty topic, else the first passage read. Null only when the read has none.
+  const doorPassage: LocalReadPassage | null =
+    focusPassage ?? priority[0]?.passage ?? visibleGroups[0]?.passages[0] ?? read.passages[0] ?? null
 
   return (
     <LocalOriginalContext.Provider value={ctx}>
+    <LookAgainContext.Provider value={lookAgain}>
     <div class="local-read">
       {view !== null && viewSource !== undefined && (
         <LocalSourceViewer
@@ -351,15 +412,39 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
         </div>
       </header>
 
+      <section class="local-read__door" aria-labelledby="local-read-door-h" data-ht-first-door="" data-ht-first-door-state={doorPassage !== null ? 'passage' : 'none'}>
+        <span class="local-read__door-art" aria-hidden="true" />
+        <div class="local-read__door-body">
+          <h3 class="review-h3" id="local-read-door-h">{lr(lang, 'lr.door.heading')}</h3>
+          {doorPassage !== null ? (
+            <>
+              <p class="form-hint">{lr(lang, 'lr.door.note')}</p>
+              <p class="note" style="overflow-wrap:anywhere;min-width:0;max-width:100%">{citeOf(doorPassage, lang, numberLocale)}</p>
+              <p class="review-literal local-read__door-preview" style="overflow-wrap:anywhere">{previewOf(doorPassage.text)}</p>
+              <OpenInOriginalButton docId={doorPassage.docId} start={doorPassage.start} end={doorPassage.end} literal={doorPassage.text} lang={lang} numberLocale={numberLocale} firstDoor />
+            </>
+          ) : (
+            <p class="note" role="note">{lr(lang, 'lr.door.none')}</p>
+          )}
+        </div>
+      </section>
+
       <h3 id="local-read-topics-heading" class="review-h3">{lr(lang, 'lr.groups.heading')}</h3>
       <TopicRooms
-        doors={visibleGroups.map((g) => ({ topic: g.topic, label: topicLabel(lang, g.topic), count: g.passages.length, open: open[g.topic] === true }))}
+        doors={visibleGroups.map((g) => {
+          const pr = progressOf(g.topic)
+          return { topic: g.topic, label: topicLabel(lang, g.topic), count: g.passages.length, open: open[g.topic] === true, progress: { status: pr.status, text: statusText(pr.status, pr.seen, pr.total) } }
+        })}
         navLabel={lr(lang, 'lr.nav.label')}
         intro={visibleGroups.length > 0 ? lr(lang, 'lr.nav.intro') : lr(lang, 'lr.nav.none')}
         countLabel={(n) => lr(lang, 'lr.group.count', { n })}
         numberLocale={numberLocale}
         onGo={goto}
-      />
+      >
+        <p class="house-rooms__dark">
+          <a class="house-door__link house-rooms__dark-link" href="#local-read-questions" data-ht-door="questions" aria-label={oq('oq.doorAria')} onClick={(e) => { e.preventDefault(); goQuestions() }}>{oq('oq.door')}</a>
+        </p>
+      </TopicRooms>
 
       {focusPassage !== null && (
         <section class="local-read__focus" aria-labelledby="local-read-focus-h" style="min-width:0;max-width:100%">
@@ -391,6 +476,7 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
                   {passage.text}
                 </blockquote>
                 <OpenInOriginalButton docId={passage.docId} start={passage.start} end={passage.end} literal={passage.text} lang={lang} numberLocale={numberLocale} />
+                <LookAgain passage={passage} lang={lang} numberLocale={numberLocale} />
               </li>
             ))}
           </ul>
@@ -405,11 +491,14 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
         </div>
       )}
 
-      {visibleGroups.map((g) => (
+      {visibleGroups.map((g) => {
+        const pr = progressOf(g.topic)
+        return (
         <details
           key={g.topic}
           id={`local-read-group-${g.topic}`}
           class="local-read__group"
+          data-ht-progress={pr.status}
           open={open[g.topic] === true}
           onToggle={(e) => {
             const value = (e.currentTarget as HTMLDetailsElement).open
@@ -418,17 +507,21 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
         >
           <summary>
             <strong>{topicLabel(lang, g.topic)}</strong>{' '}
-            ({lr(lang, 'lr.group.count', { n: g.passages.length.toLocaleString(numberLocale) })})
+            ({lr(lang, 'lr.group.count', { n: g.passages.length.toLocaleString(numberLocale) })}){' '}
+            <span class="local-read__progress" data-ht-group-status={pr.status}>{statusText(pr.status, pr.seen, pr.total)}</span>
           </summary>
           {open[g.topic] === true && (
             <div>
               {g.passages.map((p) => (
-                <Passage key={p.key} p={p} group={g.topic} lang={lang} numberLocale={numberLocale} />
+                <Passage key={p.key} p={p} group={g.topic} lang={lang} numberLocale={numberLocale} startOpen={pr.last === p.key} onInspect={onInspect} />
               ))}
             </div>
           )}
         </details>
-      ))}
+        )
+      })}
+
+      <OpenQuestions read={read} lang={lang} numberLocale={numberLocale} />
 
       <ClockCompare read={read} lang={lang} numberLocale={numberLocale} />
 
@@ -450,7 +543,7 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
         read={read}
         lang={lang}
         numberLocale={numberLocale}
-        renderPassage={(p, topic) => <Passage p={p} group={topic} lang={lang} numberLocale={numberLocale} />}
+        renderPassage={(p, topic) => <Passage p={p} group={topic} lang={lang} numberLocale={numberLocale} onInspect={onInspect} />}
       />
 
       <StartSchedulePanel read={read} lang={lang} numberLocale={numberLocale} />
@@ -463,6 +556,7 @@ export function LocalReadPanel({ read, lang, intent, sources }: Props) {
 
       </div>
     </div>
+    </LookAgainContext.Provider>
     </LocalOriginalContext.Provider>
   )
 }

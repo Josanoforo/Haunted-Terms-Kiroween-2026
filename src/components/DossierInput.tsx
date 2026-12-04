@@ -12,10 +12,13 @@ import type { Ref } from 'preact'
 import { Fragment } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { sha256Hex } from '../lib/hash'
-import { buildLocalRead, type LocalRead, type LocalReadSource } from '../lib/local-read'
+import { buildLocalRead, type LocalRead, type LocalReadPassage, type LocalReadSource } from '../lib/local-read'
 import { lr } from '../lib/local-read-locale'
 import { detectPurposes } from '../lib/local-read-purpose'
 import { LocalReadPanel } from './LocalReadPanel'
+import { GuideInvitation, GuideOfferContext, type GuideOffer } from './BringGuide'
+import { composeExplanation, type GuideSnapshot } from '../lib/guide'
+import { gd } from '../lib/guide-locale'
 import type { LocalSourceView } from './LocalSourceViewer'
 import { ingestFile, ingestText } from '../lib/ingestion'
 import type { Lang, LocaleCatalog } from '../lib/locale'
@@ -95,7 +98,8 @@ interface Props {
   /** Optional: revision linkage (S9c). Shown only when a retained review exists. */
   linkPrevious?: boolean
   onSetLinkPrevious?: (value: boolean) => void
-  onPrepare: () => void
+  /** The ordinary action is called with no argument. "Bring a guide" passes the snapshot it confirmed. May return the pending send. */
+  onPrepare: (guide?: GuideSnapshot) => void | Promise<unknown>
   onReconnect: () => void
   onDiscardHandle: () => void
   onBack: () => void
@@ -187,6 +191,41 @@ export function DossierInput({
   const errorText = error ? clientErrorMessage(lang, error) : ''
   const unavailableText = remoteOff ? rt(lang, 'remote.off') : rt(lang, 'problem.not-configured')
 
+  // Bring a guide: the invitation is local state only. Opening or cancelling sends nothing; only its final
+  // button calls the existing create/run action (onPrepare), once (guideSendRef), with the sources selected now.
+  // It opens from a local passage (anchored) or from the module button (no local finding is invented).
+  const [guideFor, setGuideFor] = useState<{ passage: LocalReadPassage | null } | null>(null)
+  const [guideSending, setGuideSending] = useState(false)
+  const guideSendRef = useRef(false)
+  const guideReturnKey = useRef<string | null>(null)
+  const guideMode: GuideOffer['mode'] = privateMode ? 'private' : remoteOff ? 'off' : !configured ? 'not-configured' : 'offer'
+  const closeGuide = (): void => {
+    const key = guideReturnKey.current
+    guideReturnKey.current = null
+    setGuideFor(null)
+    if (key !== null) {
+      setTimeout(() => {
+        const back =
+          key === '__module'
+            ? document.querySelector<HTMLElement>('[data-ht-guide-module]')
+            : Array.from(document.querySelectorAll<HTMLElement>('[data-ht-guide-open]')).find((n) => n.getAttribute('data-ht-guide-open') === key)
+        back?.focus()
+      }, 0)
+    }
+  }
+  const guideOffer: GuideOffer =
+    guideMode === 'offer'
+      ? {
+          mode: 'offer',
+          openKey: guideFor === null || guideFor.passage === null ? null : guideFor.passage.key,
+          onOpen: (p) => {
+            if (guideSendRef.current) return
+            guideReturnKey.current = p.key
+            setGuideFor({ passage: p })
+          },
+        }
+      : { mode: guideMode }
+
   // Local first read (browser only: no network, no provider, no writes). The result is bound to the
   // exact included draft it was computed from; any edit, include toggle, add or remove changes the
   // signature and the result stops being shown (never a stale read).
@@ -202,6 +241,11 @@ export function DossierInput({
     [draft.sources],
   )
   const localCurrent = localRead !== null && localRead.sig === includedSig ? localRead : null
+  // A changed draft makes the local read stale: an invitation opened from a passage would describe sources
+  // that are no longer the read. The unanchored invitation does not depend on a read and stays open.
+  useEffect(() => {
+    if (localCurrent === null && guideFor !== null && guideFor.passage !== null && !guideSendRef.current) setGuideFor(null)
+  }, [localCurrent, guideFor])
   const sceneStage = stageOf({ includedCount, running: localBusy, hasRead: localRead !== null, current: localCurrent !== null })
 
   // After an explicit successful read (run only changes then), move focus to the new results heading and
@@ -217,6 +261,45 @@ export function DossierInput({
     const arrival = heading.closest('[data-ht-arrival]') ?? heading
     arrival.scrollIntoView?.({ block: 'start' })
   }, [localCurrent?.run])
+
+  /** The confirmed send. Same create+run as the former direct button; the question rides in the allowed explanation only for this call. */
+  async function sendGuide(question: string): Promise<void> {
+    if (guideSendRef.current || guideFor === null || busy || importing) return
+    const chosen = draft.sources.filter((s) => s.included)
+    if (chosen.length === 0) return
+    guideSendRef.current = true
+    setGuideSending(true)
+    setLastAction('assisted')
+    const p = guideFor.passage
+    const snapshot: GuideSnapshot = {
+      jobId: null,
+      anchor:
+        p === null
+          ? null
+          : { key: p.key, docId: p.docId, docTitle: p.docTitle, number: p.number, total: p.total, start: p.start, end: p.end, text: p.text },
+      sent: chosen.map((s) => ({ id: s.id, title: s.title.trim() })),
+      notSent: draft.sources.filter((s) => !s.included).map((s) => ({ id: s.id, title: s.title.trim() })),
+      question,
+      // Only a read of exactly these sources counts as a baseline; otherwise it is honestly unavailable.
+      read: localCurrent === null ? null : localCurrent.read,
+      views:
+        localCurrent === null
+          ? chosen.map((s) => ({ id: s.id, title: s.title.trim() || s.id, text: canonicalText(s.text) }))
+          : localCurrent.views.map((v) => ({ id: v.id, title: v.title, text: v.text })),
+    }
+    const prior = draft.context.explanation
+    const composed = composeExplanation(prior, question)
+    if (question !== '') setDraft((d) => ({ ...d, context: { ...d.context, explanation: composed } }))
+    try {
+      // The request is built synchronously from the draft inside this call; the draft is restored right after.
+      const sending = onPrepare(snapshot)
+      if (question !== '') setDraft((d) => (d.context.explanation === composed ? { ...d, context: { ...d.context, explanation: prior } } : d))
+      await sending
+    } finally {
+      guideSendRef.current = false
+      setGuideSending(false)
+    }
+  }
 
   async function runLocalRead(): Promise<void> {
     const snapshot = draft.sources.filter((s) => s.included)
@@ -252,7 +335,15 @@ export function DossierInput({
         })
       }
       const read = buildLocalRead(sources)
-      if (run === localRun.current) setLocalRead({ sig, run, read, views })
+      if (run === localRun.current) {
+        setLocalRead({ sig, run, read, views })
+        // One quiet key turn per successful explicit run; fire-and-forget, never awaited, never on failure.
+        try {
+          ;(window as unknown as { __htPlayCue?: (n: string, v?: number) => void }).__htPlayCue?.('hinge', 0.18)
+        } catch {
+          /* sound is optional */
+        }
+      }
     } catch {
       // Local processing failed: show nothing from this or any earlier read, and offer a retry.
       if (run === localRun.current) {
@@ -702,15 +793,51 @@ export function DossierInput({
         {draft.composerText.trim() !== '' && <p class="note" role="note">{rt(lang, 'lr2.pending')}</p>}
         {localRead !== null && localCurrent === null && <p class="note" role="note">{lr(lang, 'lr.stale')}</p>}
         {localCurrent !== null && (
-          <LocalReadPanel
-            key={`${localCurrent.run}:${detectPurposes(draft.context.usage).join('+')}`}
-            read={localCurrent.read}
-            sources={localCurrent.views}
-            lang={lang}
-            intent={draft.context.usage}
-          />
+          <GuideOfferContext.Provider value={guideOffer}>
+            <LocalReadPanel
+              key={`${localCurrent.run}:${detectPurposes(draft.context.usage).join('+')}`}
+              read={localCurrent.read}
+              sources={localCurrent.views}
+              lang={lang}
+              intent={draft.context.usage}
+            />
+          </GuideOfferContext.Provider>
         )}
       </section>
+
+      {/* Bring a guide: a second invitation. Opening and cancelling send nothing; only its last button does. */}
+      {guideMode === 'offer' && guideFor !== null && (
+        <GuideInvitation
+          key={guideFor.passage === null ? '__module' : guideFor.passage.key}
+          anchor={guideFor.passage}
+          hasBaseline={localCurrent !== null}
+          sent={draft.sources.filter((s) => s.included).map((s) => ({ id: s.id, title: s.title.trim() }))}
+          notSent={draft.sources.filter((s) => !s.included).map((s) => ({ id: s.id, title: s.title.trim() }))}
+          context={draft.context}
+          blocked={importing ? gd('gd.blocked.import') : notAvailable ? gd('gd.unavailable') : null}
+          sending={guideSending || busy}
+          errors={
+            <>
+              {globalProblems.length > 0 && (
+                <div class="alert alert--error" role="alert">
+                  <p><strong>{rt(lang, 'problem.heading')}</strong></p>
+                  <ul class="review-list">
+                    {globalProblems.map((p, i) => <li key={`${p.code}-${i}`}>{problemMessage(lang, p)}</li>)}
+                  </ul>
+                </div>
+              )}
+              {errorText !== '' && (
+                <div class="alert alert--error" role="alert">
+                  <span class="alert__icon" aria-hidden="true">⚠</span> {createUncertain ? rt(lang, 'create.uncertain') : errorText}
+                </div>
+              )}
+            </>
+          }
+          onSend={(q) => { void sendGuide(q) }}
+          onCancel={closeGuide}
+          lang={lang}
+        />
+      )}
 
       {/* Private dossier page: the only server action. Stores a copy; starts no review. */}
       {(privateMode || sideBySide) && (
@@ -771,7 +898,7 @@ export function DossierInput({
             </button>
           </div>
         )}
-        {!(sideBySide && lastAction === 'private') && globalProblems.length > 0 && (
+        {!(sideBySide && lastAction === 'private') && guideFor === null && globalProblems.length > 0 && (
           <div class="alert alert--error" role="alert">
             <p><strong>{rt(lang, 'problem.heading')}</strong></p>
             <ul class="review-list">
@@ -779,7 +906,7 @@ export function DossierInput({
             </ul>
           </div>
         )}
-        {!(sideBySide && lastAction === 'private') && errorText !== '' && (
+        {!(sideBySide && lastAction === 'private') && guideFor === null && errorText !== '' && (
           <div class="alert alert--error" role="alert">
             <span class="alert__icon" aria-hidden="true">⚠</span> {createUncertain ? rt(lang, 'create.uncertain') : errorText}
           </div>
@@ -800,7 +927,22 @@ export function DossierInput({
           </div>
         )}
         <p class="note">{rt(lang, 'action.reviewNote')}</p>
-        <button type="button" class="btn btn--primary" disabled={!configured || notAvailable || busy || importing} aria-busy={pending === 'create' || pending === 'run'} aria-describedby="review-remote-lead" onClick={() => { setLastAction('assisted'); onPrepare() }}>
+        <button
+          type="button"
+          class="btn btn--primary"
+          data-ht-action="assisted-open"
+          data-ht-guide-module=""
+          aria-haspopup="dialog"
+          aria-expanded={guideFor !== null && guideFor.passage === null}
+          disabled={!configured || notAvailable || busy || importing}
+          aria-busy={pending === 'create' || pending === 'run'}
+          aria-describedby="review-remote-lead"
+          onClick={() => {
+            if (guideSendRef.current) return
+            guideReturnKey.current = '__module'
+            setGuideFor({ passage: null })
+          }}
+        >
           {pending === 'create' || pending === 'run' ? rt(lang, 'action.reviewing') : rt(lang, 'action.review')}
         </button>
       </section>

@@ -98,6 +98,16 @@ export function UploadScene(p: UploadSceneProps) {
         <p class="house-scene__status" role="status" aria-busy={p.stage === 'reading'} data-ht-scene-status="">
           {statusText(p)}
         </p>
+        {p.stage === 'reading' && (
+          <div class="house-scene__door" data-ht-busy-door="" aria-hidden="true">
+            <svg viewBox="0 0 80 120" width="80" height="120" focusable="false">
+              <rect class="house-scene__door-leaf" x="8" y="6" width="64" height="114" rx="3" />
+              <circle class="house-scene__door-plate" cx="58" cy="66" r="7" />
+              <path class="house-scene__door-hole" d="M58 62.5a2.6 2.6 0 0 1 1.3 4.9l.9 4.1h-4.4l.9-4.1a2.6 2.6 0 0 1 1.3-4.9z" />
+              <rect class="house-scene__door-light" x="8" y="116" width="64" height="3" />
+            </svg>
+          </div>
+        )}
         <div class="house-scene__actions">
           <button type="button" class="btn btn--primary house-scene__file" data-ht-scene-action="file" disabled={p.importing} aria-busy={p.importing} onClick={p.onOpenFile}>
             {p.openFileLabel}
@@ -119,6 +129,8 @@ export interface RoomDoor {
   label: string
   count: number
   open: boolean
+  /** Real reading progress for this room (passages the reader opened). Absent: nothing is shown. */
+  progress?: { status: 'unvisited' | 'partly' | 'read'; text: string }
 }
 
 interface TopicRoomsProps {
@@ -150,12 +162,12 @@ export function TopicRooms({ doors, navLabel, intro, countLabel, numberLocale, o
           {doors.map((d, i) => {
             const count = d.count.toLocaleString(numberLocale)
             return (
-              <li key={d.topic} class="house-door" data-ht-door={d.topic} data-active={d.open ? 'true' : 'false'} style={`--door-i:${i}`}>
+              <li key={d.topic} class="house-door" data-ht-door={d.topic} data-active={d.open ? 'true' : 'false'} data-ht-progress={d.progress?.status} style={`--door-i:${i}`}>
                 <a
                   class="local-read__nav-link house-door__link"
                   href={`#local-read-group-${d.topic}`}
                   aria-current={d.open ? 'true' : undefined}
-                  aria-label={`${d.label}, ${countLabel(count)}${d.open ? ', open' : ''}`}
+                  aria-label={`${d.label}, ${countLabel(count)}${d.open ? ', open' : ''}${d.progress ? `, ${d.progress.text}` : ''}`}
                   onClick={(e) => {
                     e.preventDefault()
                     onGo(d.topic)
@@ -163,6 +175,7 @@ export function TopicRooms({ doors, navLabel, intro, countLabel, numberLocale, o
                 >
                   <span class="house-door__frame" aria-hidden="true"><span class="house-door__leaf" /></span>
                   <span class="local-read__nav-name house-door__name">{d.label}</span>
+                  {d.progress && <span class="house-door__status" data-ht-door-status="" aria-hidden="true">{d.progress.text}</span>}
                   <span class="local-read__nav-count house-door__count" aria-hidden="true">{count}</span>
                 </a>
               </li>

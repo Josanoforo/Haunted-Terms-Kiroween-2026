@@ -32,7 +32,7 @@ const M = {
   'start.heading': { es: 'Elige cómo empezar', en: 'Choose how to start' },
   'start.lead': {
     es: 'Abrir la app, el ejemplo o la lectura local no envía nada. Solo se envía algo cuando pulsas «Revisar documentos» en la pantalla de tu expediente.',
-    en: 'Opening the app, the example or the local read sends nothing. Something is sent only when you press "Review documents" on your dossier screen.',
+    en: 'Opening the app, the example or the local read sends nothing. Something is sent only when you press "Send selected sources for AI review" in the invitation that "Bring a guide" opens on your dossier screen.',
   },
   'start.dossier.title': { es: 'Cargar tu expediente', en: 'Load your dossier' },
   'start.dossier.body': {
@@ -68,7 +68,7 @@ const M = {
   'mode.model.title': { es: 'Revisión con modelo de IA (envía tus fuentes)', en: 'AI model review (sends your sources)' },
   'mode.model.body': {
     es: 'Un modelo de IA lee las fuentes incluidas y el contexto. Solo ocurre al pulsar «Revisar documentos», al final de esta pantalla: ese botón envía los textos al servidor de esta app y a un proveedor externo.',
-    en: 'An AI model reads the included sources and the context. It happens only when you press "Review documents", at the end of this screen: that button sends the texts to this app\'s server and to an external provider.',
+    en: 'An AI model reads the included sources and the context. It happens only when you press "Send selected sources for AI review" in the invitation that "Bring a guide" opens, at the end of this screen. That button sends the texts to this app\'s server and to an external provider.',
   },
   'mode.model.jump': { es: 'Ir a la revisión con modelo', en: 'Go to the model review' },
   'mode.intent.local': {
@@ -86,7 +86,7 @@ const M = {
   'remote.heading': { es: 'Revisión con modelo de IA', en: 'AI model review' },
   'remote.lead': {
     es: 'Este botón sí envía. El servidor de esta app recibe las fuentes incluidas y el contexto, y guarda una copia para poder retomar la revisión. Después, el proveedor externo de IA recibe esas mismas fuentes y ese contexto. No prometemos cero retención por parte del proveedor.',
-    en: 'This button does send. This app\'s server receives the included sources and the context and keeps a copy so the review can be resumed. The external AI provider then receives those same sources and that context. We do not promise zero retention by the provider.',
+    en: 'The invitation below lists what would be sent. After you confirm there, this app\'s server receives the included sources and the context and keeps a copy so the review can be resumed. The external AI provider then receives those same sources and that context. We do not promise zero retention by the provider.',
   },
   'remote.off': {
     es: 'En esta página la revisión con modelo está desactivada: aquí nada se envía a un servidor ni a un proveedor. La lectura local de arriba funciona completa.',
@@ -130,7 +130,7 @@ const M = {
   'disclosure.title': { es: 'Qué se envía y cuándo', en: 'What is sent and when' },
   'disclosure.prepare': {
     es: '«Revisar documentos» envía las fuentes seleccionadas y el contexto opcional al servidor de esta app, que guarda una copia para poder retomar el trabajo, y de inmediato inicia la revisión.',
-    en: '"Review documents" sends the selected sources and the optional context to this app\'s server, which keeps a copy so the work can be resumed, and starts the review right away.',
+    en: '"Send selected sources for AI review" (in the invitation that "Bring a guide" opens) sends the selected sources and the optional context to this app\'s server, which keeps a copy so the work can be resumed, and starts the review right away.',
   },
   'disclosure.run': {
     es: 'Iniciar la revisión envía esas fuentes y ese contexto a un modelo de IA mediante un proveedor externo. No prometemos cero retención por parte del proveedor. Importar, editar, cambiar de idioma o volver a abrir esta pantalla no envía nada.',
@@ -510,11 +510,11 @@ const M = {
   'changeImpact.note': { es: 'El servidor reporta información de cambios respecto a una revisión previa (no se detalla en esta pantalla).', en: 'The server reports change information against a previous review (not detailed on this screen).' },
 
   // ── S9c: one explicit "Review documents" action
-  'action.review': { es: 'Revisar documentos', en: 'Review documents' },
+  'action.review': { es: 'Revisar documentos', en: 'Bring a guide' },
   'action.reviewing': { es: 'Revisando…', en: 'Reviewing…' },
   'action.reviewNote': {
     es: 'Un solo clic guarda las fuentes en el servidor de esta app y de inmediato inicia la revisión con el modelo.',
-    en: 'One click saves the sources on this app\'s server and starts the review with the model right away.',
+    en: 'This button opens an invitation and sends nothing. Only "Send selected sources for AI review" there saves the sources on this app\'s server and starts the review with the model.',
   },
   'revision.link': {
     es: 'Es una revisión de la anterior (mostrar qué afirmaciones se ven afectadas por el cambio)',

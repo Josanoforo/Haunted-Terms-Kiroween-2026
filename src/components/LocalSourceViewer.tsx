@@ -57,6 +57,7 @@ export function OpenInOriginalButton({
   topic,
   lang,
   numberLocale,
+  firstDoor,
 }: {
   docId: string
   start: number
@@ -65,6 +66,8 @@ export function OpenInOriginalButton({
   topic?: LocalReadTopic | 'unclassified'
   lang: Lang
   numberLocale: string
+  /** Marks the one button in the "first door" block (QA hook only). */
+  firstDoor?: boolean
 }) {
   const ctx = useContext(LocalOriginalContext)
   const source = ctx?.sources.get(docId)
@@ -76,6 +79,7 @@ export function OpenInOriginalButton({
         type="button"
         class="btn btn--secondary btn--sm"
         data-ht-open-original=""
+        data-ht-first-door-open={firstDoor ? '' : undefined}
         aria-label={`${label}: ${source.title}, ${lr(lang, 'lr.orig.chars', {
           start: start.toLocaleString(numberLocale),
           end: end.toLocaleString(numberLocale),

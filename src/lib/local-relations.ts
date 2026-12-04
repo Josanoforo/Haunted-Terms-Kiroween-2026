@@ -39,6 +39,8 @@ export interface FeeAmendmentRelation {
   readonly sharedTerms: readonly string[]
   /** Source fragment that states who bears the fee, or null when the wording is not explicit. */
   readonly bearerWording: string | null
+  /** The amendment sentence states an explicit waiver (not merely who pays). Bearer-only wording is false. */
+  readonly waives: boolean
   /** The amendment sentence itself carries condition or exclusion wording. */
   readonly amendmentConditional: boolean
 }
@@ -166,6 +168,19 @@ const WAIVE_RE = rx([
   `${L}sin\\s+(?:ning[u\u00fa]n\\s+)?(?:cargo|costo|cobro)`,
   `${L}libre\\s+de\\s+(?:cargo|costo)`,
 ])
+
+/**
+ * Explicit denial of a waiver or exemption ("is not waived", "does not waive", "never waived", "no
+ * waiver", "no exemption"). This is the opposite of a waiver, so the sentence is neither an
+ * amendment nor a charge. A negated CHARGE ("shall not be charged") is a lawful waiver and is not
+ * matched here. Negation and cue must sit in one clause: commas, semicolons and colons break it;
+ * "no obstante" (notwithstanding) is not a negation.
+ */
+const WAIVER_WORD = `(?:waiv\\p{L}*|exempt\\p{L}*|exent\\p{L}*|exim\\p{L}*|renunci\\p{L}*|condon\\p{L}*|bonific\\p{L}*)`
+const WAIVER_DENIED_RE = new RegExp(
+  `${L}(?:not|never|no(?!\\s+obstante)|nunca|tampoco|cannot|\\p{L}+n't)\\s+(?:\\p{L}+\\s+){0,3}?${WAIVER_WORD}${E}`,
+  'iu',
+)
 
 const BEAR_RE = rx([
   `${L}bears?${E}`,
@@ -823,7 +838,8 @@ export function findLocalRelations(passages: readonly LocalReadPassage[]): Local
       if (feeHit) {
         const mentions = feeMentions(toks, s.text, nounHit)
         // A negated "absorbs/bears" is neither a charge nor a transfer of the fee: skip the sentence.
-        if (mentions.length > 0 && !negatedCue(s.text, BEAR_RE)) {
+        // An explicitly denied waiver/exemption ("is not waived") is not a waiver and not a charge: abstain.
+        if (mentions.length > 0 && !negatedCue(s.text, BEAR_RE) && !WAIVER_DENIED_RE.test(s.text)) {
           const waives = WAIVE_RE.test(s.text) || negatedCue(s.text, CHARGE_RE)
           const bears = BEAR_RE.test(s.text)
           const cand: FeeCand = { ...base, mentions, scope: scopeIds(s.text), amounts: amountsOf(s.text) }
@@ -884,6 +900,7 @@ export function findLocalRelations(passages: readonly LocalReadPassage[]): Local
         amendment: sideOf(am),
         sharedTerms: shared,
         bearerWording: bearerFragment(am.text),
+        waives: am.waives,
         amendmentConditional:
           COND_ANY_RE.test(am.text) ||
           am.passage.marked.some(
